@@ -19,8 +19,8 @@ import { useMicCapture, MAX_HOLD_MS } from "../hooks/useMicCapture";
 import TalkButton       from "../components/TalkButton";
 import ChatBox          from "../components/ChatBox";
 
-// How much of the run-up to the mistake the replay shows, in seconds.
-const REPLAY_LEAD_S = 1.5;
+// How much of the attempt the replay keeps, counting back from the last picture, in seconds.
+const REPLAY_SPAN_S = 12;
 
 const CAPTION_SIZE_KEY = "breakdown_caption_size";
 
@@ -70,13 +70,17 @@ export default function Session({ sessionId, onEnd }) {
   useEffect(() => {
     if (summary && (stats?.reps ?? 0) > summary.at) setSummary(null);
   }, [stats, summary]);
-  // REPLAY needs the frame from the moment of the miss to still be in this tab's memory.
+  // The replay needs the pictures to still be in this tab's memory.
   const missFix = summary?.fix;
-  const replayable = missFix?.t != null && frameBuf.between(missFix.t - 0.3, missFix.t + 0.3).length > 0;
+  const recent = () => {
+    const all = frameBuf.between(-Infinity, Infinity);
+    const end = all.length ? all[all.length - 1].t : 0;
+    return all.filter((f) => f.t >= end - REPLAY_SPAN_S);
+  };
+  const replayable = Boolean(summary) && recent().length > 1;
   const openReplay = useCallback(() => {
-    if (!missFix) return;
-    setReplay({ frames: frameBuf.between(missFix.t - REPLAY_LEAD_S, missFix.t + 0.3), fix: missFix });
-  }, [missFix, frameBuf]);
+    setReplay({ frames: recent(), fix: missFix ?? null });
+  }, [missFix, frameBuf]);   // eslint-disable-line react-hooks/exhaustive-deps
   const demoOpen = useRef(false);   // mirrors `demo` so handleMessage can read it without re-creating
 
   // Why there is no sound, when the backend knows. null means audio is fine so far.
@@ -508,7 +512,14 @@ export default function Session({ sessionId, onEnd }) {
             onClose={() => setSummary(null)}
             onReplay={replayable ? openReplay : undefined}
           />
-          {replay && <ReplayOverlay frames={replay.frames} fix={replay.fix} onClose={() => setReplay(null)} />}
+          {replay && (
+            <ReplayOverlay
+              frames={replay.frames}
+              fix={replay.fix}
+              onClose={() => setReplay(null)}
+              onTryAgain={() => { setReplay(null); setSummary(null); }}
+            />
+          )}
           <DemoOverlay key={demo?.requestId} demo={demo} onClose={closeDemo} />
           <CoachCue cue={coachCue} size={CAPTION_SIZES[capSize]} />
           {wsReady && (debugMode || sttOk === false) && (
