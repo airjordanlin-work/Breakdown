@@ -1,83 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  SPEEDS, DEFAULT_SPEED, durationOf, indexAt, advance, mistakePos, showRing,
-} from "../replayPlayback";
+import { useRef } from "react";
+import { SPEEDS, mistakePos } from "../replayPlayback";
+import { RING, useReplayPlayer } from "../hooks/useReplayPlayer";
 
 // Lets the dancer watch their own attempt from the phone's memory: play or pause,
 // drag to any moment, pick a speed, jump to the mistake, then TRY AGAIN.
-// The pictures are mirrored like the live view, and the backend's x is already
-// in that mirrored picture. Nothing is uploaded.
-export const RING = "#ff2d2d";
-
+// Nothing is uploaded.
 export default function ReplayOverlay({ frames, fix, onClose, onTryAgain }) {
   const canvasRef = useRef(null);
-  const duration = durationOf(frames);
-  const [pos, setPos] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [speed, setSpeed] = useState(DEFAULT_SPEED);
-  const posRef = useRef(0);
-  const images = useRef([]);
+  const { pos, duration, playing, speed, setSpeed, error, seek, setPlaying, togglePlay } =
+    useReplayPlayer(frames, fix, canvasRef);
   const mistakeAt = mistakePos(frames, fix);
-
-  // Decode the pictures once per clip.
-  useEffect(() => {
-    images.current = frames.map((f) => {
-      const img = new Image();
-      img.src = `data:image/jpeg;base64,${f.b64}`;
-      return img;
-    });
-    posRef.current = 0;
-    setPos(0);
-    setPlaying(true);
-  }, [frames]);
-
-  // Advance the playhead while playing.
-  useEffect(() => {
-    if (!playing) return undefined;
-    let raf = 0;
-    let last = performance.now();
-    const tick = (now) => {
-      const step = advance(posRef.current, now - last, speed, duration);
-      last = now;
-      posRef.current = step.pos;
-      setPos(step.pos);
-      if (step.done) { setPlaying(false); return; }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, speed, duration]);
-
-  // Draw the picture at the playhead.
-  useEffect(() => {
-    const i = indexAt(frames, pos);
-    const img = images.current[i];
-    const canvas = canvasRef.current;
-    if (!img || !canvas) return;
-    const paint = () => {
-      if (!img.naturalWidth) return;
-      if (canvas.width !== img.naturalWidth) { canvas.width = img.naturalWidth; canvas.height = img.naturalHeight; }
-      const ctx = canvas.getContext("2d");
-      ctx.save();
-      ctx.scale(-1, 1);
-      ctx.drawImage(img, -canvas.width, 0, canvas.width, canvas.height);
-      ctx.restore();
-      if (showRing(fix, frames[i])) {
-        ctx.beginPath();
-        ctx.arc(fix.x * canvas.width, fix.y * canvas.height, canvas.width * 0.07, 0, Math.PI * 2);
-        ctx.lineWidth = Math.max(3, canvas.width * 0.012);
-        ctx.strokeStyle = RING;
-        ctx.stroke();
-      }
-    };
-    if (img.complete) paint(); else img.onload = paint;
-  }, [pos, frames, fix]);
-
-  const seek = (p) => { posRef.current = p; setPos(p); };
-  const togglePlay = () => {
-    if (!playing && pos >= duration) seek(0);   // at the end, play starts over
-    setPlaying((p) => !p);
-  };
   const atEnd = pos >= duration && !playing;
 
   return (
@@ -91,7 +23,16 @@ export default function ReplayOverlay({ frames, fix, onClose, onTryAgain }) {
         <button type="button" onClick={onClose} style={btn("#aaa")}>CLOSE</button>
       </div>
 
-      <canvas ref={canvasRef} style={{ flex: 1, minHeight: 0, width: "100%", objectFit: "contain" }} />
+      <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex" }}>
+        <canvas ref={canvasRef} style={{ flex: 1, minHeight: 0, width: "100%", objectFit: "contain" }} />
+        {error && (
+          <div role="alert" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center",
+            justifyContent: "center", textAlign: "center", padding: 16, color: "#ffc14c",
+            fontFamily: "'Anton',sans-serif", letterSpacing: "0.05em" }}>
+            {error}
+          </div>
+        )}
+      </div>
 
       {fix && mistakeAt != null && (
         <div style={{ fontFamily: "'Anton',sans-serif", fontSize: 18, letterSpacing: "0.05em",
@@ -100,7 +41,7 @@ export default function ReplayOverlay({ frames, fix, onClose, onTryAgain }) {
         </div>
       )}
 
-      <input type="range" aria-label="Move through your attempt" min={0} max={duration || 1}
+      <input type="range" aria-label="Move through your attempt" min={0} max={duration || 1} disabled={duration === 0}
         step={0.01} value={pos} onChange={(e) => { setPlaying(false); seek(Number(e.target.value)); }}
         style={{ width: "100%", height: 32 }} />
 
