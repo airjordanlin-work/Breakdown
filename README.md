@@ -1,10 +1,20 @@
 # Breakdown
 
-A phone-first breakdance coach. Prop up your phone, practice, and the coach scores your form from the camera, then tells you out loud what to fix. Every claim it makes comes from measured data, not guesses.
+**Ever wanted to learn how to dance?**
 
-Built for beginners who want feedback without dancing in front of a crowd. It needs only the phone you already own. Wearable sensors are an optional extra.
+I did too. I taught myself from YouTube, but I kept practicing without knowing if I was getting any better. Nobody could tell me what was off in my fundamentals or how my moves actually looked.
 
-**Demo clip: coming.** Screenshots go here once Jordan records them.
+That changed when I joined a breakdancing group in college. Having people who could see what I couldn't made my dancing improve faster than ever, and I realized how much a coach matters.
+
+Not everyone has access to that, so I'm building Breakdown: an AI coach that watches you through your phone's camera and gives feedback on your moves, right when you need it.
+
+It's FREE! But I need **YOU** to help improve the app. Try it, tell me what works and what doesn't, and help me make it better. I'm starting off with breaking but I want to expand to more dance styles: salsa, bachata, K-pop, hip-hop, krumping and popping and locking to name a few. 
+
+Everyone starts somewhere. Start here.
+
+Built for beginners who want feedback without dancing in front of a crowd. It needs only the phone you already own. Wearable sensors are an optional extra(Still WIP, trying to build a light, comfortable tracking device) 
+
+**Demo clip: coming.** 
 
 ## Quick start
 
