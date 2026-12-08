@@ -13,7 +13,7 @@ Needs Python 3.12 and Node.js 20+.
 ```bash
 # backend
 cd backend && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt && cd ../frontend && npm install && cd ..
 
 # then, from the repo root, run backend and frontend together
 ./dev.sh
