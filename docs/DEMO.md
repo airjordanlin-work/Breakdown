@@ -1,6 +1,6 @@
 # Phone demo: steps and manual test checklist
 
-This is the M1 demo from the [product spec](PRODUCT_SPEC.html) (section 11): a 60-second clip of a phone session with spoken cues. It covers FR-1 (camera over HTTPS), FR-3 (skeleton and framing guide), FR-5 and FR-6 (move matching and scoring), FR-10 (coach audio on the phone) and FR-14 (debrief after an attempt).
+This is the M1 demo from the [product spec](PRODUCT_SPEC.md) (section 11): a 60-second clip of a phone session with spoken cues. It covers FR-1 (camera over HTTPS), FR-3 (skeleton and framing guide), FR-5 and FR-6 (move matching and scoring), FR-10 (coach audio on the phone) and FR-14 (debrief after an attempt).
 
 Everything here runs on your laptop. The phone only opens a web page. None of these steps can be checked from a cloud session, so the checklist below is filled in by hand on a real device.
 
