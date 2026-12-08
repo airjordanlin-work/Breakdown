@@ -1,6 +1,6 @@
 # Architecture
 
-How Breakdown is put together, and why. For setup and status, see the [README](../README.md). For goals and requirement IDs, see the [product spec](PRODUCT_SPEC.html).
+How Breakdown is put together, and why. For setup and status, see the [README](../README.md). For goals and requirement IDs, see the [product spec](PRODUCT_SPEC.md).
 
 Status words used here: **EXISTS** means it is on `main`. **PROPOSED** means it is written in an open pull request or planned, but not on `main`. Nothing here has been verified on an iPhone yet unless it says so.
 

@@ -42,7 +42,7 @@ Tests: `pytest`.
 ## Learn more
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how it works and why
-- [`docs/PRODUCT_SPEC.html`](docs/PRODUCT_SPEC.html): goals, requirements, milestones
+- [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md): goals, requirements, milestones
 - [`docs/DEMO.md`](docs/DEMO.md): phone demo steps
 - [`firmware/README.md`](firmware/README.md): optional wearable sensors
 
