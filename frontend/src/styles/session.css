@@ -202,6 +202,12 @@
   .framing-hint { display: none; }
 }
 
+/* While the result card or the replay covers the view, the talk button and question box
+   sit underneath it, so they cannot overlap TRY AGAIN or the picture. They stay mounted
+   so a press already in progress still ends cleanly. */
+.sess-view[data-covered="true"] .talk-wrap,
+.sess-view[data-covered="true"] .chat-box { z-index: 3; }
+
 /* Push-to-talk and the typed question box */
 .talk-wrap {
   position: absolute; right: 14px; bottom: 14px; z-index: 6;

@@ -449,7 +449,7 @@ export default function Session({ sessionId, onEnd }) {
       <div className="sess-main">
 
         {/* view */}
-        <div className="sess-view">
+        <div className="sess-view" data-covered={Boolean(summary || replay)}>
           {/* Live camera feed. Always mounted so the stream stays attached; only visible
               in debug mode. Mirrored to match the backend's cv2.flip. */}
           <video ref={videoRef} autoPlay playsInline muted
