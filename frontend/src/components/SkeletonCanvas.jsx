@@ -97,7 +97,7 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
     const [ls, rs, rh, lh] = [11, 12, 24, 23].map(P);
     const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
     const cx = (ls[0] + rs[0] + lh[0] + rh[0]) / 4;
-    const waist = (p, q) => { const m = mix(p, q, 0.55); return [m[0] + (cx - m[0]) * 0.14, m[1]]; };
+    const waist = (p, q) => { const m = mix(p, q, 0.55); return [m[0] + (cx - m[0]) * 0.2, m[1]]; };
     const wl = waist(ls, lh), wr = waist(rs, rh);
     const lift = u * 0.5;
     const body = () => {
@@ -113,8 +113,8 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
       ctx.closePath();
     };
     ctx.globalAlpha = alpha(11, 12, 23, 24);
-    body(); ctx.lineWidth = u * 0.7 + edge * 2; ctx.strokeStyle = outline; ctx.stroke();
-    body(); ctx.lineWidth = u * 0.7; ctx.strokeStyle = torsoFill; ctx.stroke();
+    body(); ctx.lineWidth = u * 1.1 + edge * 2; ctx.strokeStyle = outline; ctx.stroke();
+    body(); ctx.lineWidth = u * 1.1; ctx.strokeStyle = torsoFill; ctx.stroke();
     body(); ctx.fillStyle = torsoFill; ctx.fill();
   }
   if (has(0) && vis(0) > 0.3) {
@@ -193,18 +193,16 @@ function drawStage(ctx, W, H, top, bottom, title) {
   ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
   ctx.restore();
   if (title) {
+    // small tag on the bottom edge of the card, clear of the figure
     ctx.save();
     ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.clip();
-    ctx.translate(x + w / 2, y + h * 0.5); ctx.rotate(-0.12);
-    const words = title.toUpperCase().split(/\s+/).slice(0, 3);
-    const size = Math.min(h * 0.2, ...words.map((t) => (w * 0.9) / Math.max(t.length * 0.62, 1)));
+    const size = 20;
     ctx.font = `800 ${size}px Baloo, Fredoka, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.lineJoin = "round"; ctx.lineWidth = Math.max(size * 0.05, 2);
-    words.forEach((t, i) => {
-      const ty = (i - (words.length - 1) / 2) * size * 0.95;
-      ctx.strokeStyle = "rgba(43,16,85,0.12)"; ctx.strokeText(t, 0, ty);
-      ctx.fillStyle = "rgba(255,210,63,0.55)"; ctx.fillText(t, 0, ty);
-    });
+    const label = title.toUpperCase(), tw = Math.min(ctx.measureText(label).width + 28, w - 24);
+    ctx.beginPath(); ctx.roundRect(x + w / 2 - tw / 2, y + h - 38, tw, 28, 14);
+    ctx.fillStyle = "rgba(255,210,63,0.9)"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.fillText(label, x + w / 2, y + h - 24, tw - 16);
     ctx.restore();
   }
 }
@@ -217,6 +215,7 @@ export default function SkeletonCanvas({
   const containerRef = useRef(null);
   const insetRef     = useRef(stage ? stage.top : 0);   // eases toward stage.top when a caption comes and goes
   const drawRef      = useRef(null);
+  const camRef       = useRef({ k: 1, cx: 0.5, cy: 0.55 });   // gentle auto-zoom so the body fills the card
 
   drawRef.current = () => {
     const canvas = canvasRef.current;
@@ -238,9 +237,25 @@ export default function SkeletonCanvas({
     if (stage) {
       const top = insetRef.current, bottom = stage.bottom;
       drawStage(ctx, W, H, top, bottom, title);
-      const sw = W - 32, sh = H - top - bottom, k = Math.min(sw / W, sh / H);
+      const sw = W - 32, sh = H - top - bottom, k0 = Math.min(sw / W, sh / H);
+      // fit the visible body (head to toes) into ~88% of the card, easing slowly so it never jitters
+      const cam = camRef.current;
+      if (landmarks && landmarks.length > 32) {
+        const ids = [0, 11, 12, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
+        const vis = ids.filter((i) => (visibility?.[i] ?? 1) > 0.3);
+        if (vis.length > 6) {
+          const ys = vis.map((i) => landmarks[i][1]), xs = vis.map((i) => landmarks[i][0]);
+          const y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
+          const bh = Math.max(y1 - y0 + 0.08, 0.2), bw = Math.max(x1 - x0 + 0.08, 0.2);
+          const want = Math.max(1, Math.min(1.55, (0.8 * sh) / (bh * H * k0), (0.92 * sw) / (bw * W * k0)));
+          cam.k += (want - cam.k) * 0.06;
+          cam.cx += ((x0 + x1) / 2 - cam.cx) * 0.06;
+          cam.cy += ((y0 + y1) / 2 - cam.cy) * 0.06;
+        }
+      }
+      const k = k0 * cam.k;
       ctx.beginPath(); ctx.roundRect(16, top, sw, sh, 28); ctx.clip();
-      ctx.translate(16 + (sw - W * k) / 2, top + (sh - H * k) / 2); ctx.scale(k, k);
+      ctx.translate(16 + sw / 2 - cam.cx * W * k, top + sh / 2 - cam.cy * H * k - 20); ctx.scale(k, k);
     }
     if (landmarks && landmarks.length > 0) {
       // Mirror view (second screen): flip the body but never the text.

@@ -347,7 +347,7 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
             ghostBones={ghostBones}
             ghostAnchor={ghostAnchor}
             aligned={aligned}
-            stage={{ top: 76 + (coachCue ? 120 : 0), bottom: 158 }}
+            stage={{ top: 76 + (coachCue ? 120 : 0), bottom: 144 }}
             title={displayName}
           />
         )}

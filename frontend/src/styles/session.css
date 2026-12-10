@@ -54,7 +54,7 @@
    there are too many), the coach's caption last. Nothing in it can overlap. */
 .sess-stack {
   position: absolute; z-index: 4; left: var(--pad-x); right: var(--pad-x);
-  top: calc(var(--pad-top) + 64px); bottom: calc(var(--pad-bottom) + 158px);
+  top: calc(var(--pad-top) + 64px); bottom: calc(var(--pad-bottom) + 144px);
   display: flex; flex-direction: column; gap: 10px; pointer-events: none;
 }
 .sess-notes {
@@ -94,10 +94,10 @@
 .sess-bottom > .sess-side-btn:first-child { justify-self: start; }
 .sess-bottom > .sess-side-btn:last-child { justify-self: end; }
 .talk-btn {
-  width: 112px; height: 112px; border-radius: 50%; background: var(--pink-btn); color: #fff;
+  width: 96px; height: 96px; border-radius: 50%; font-size: var(--t-xs); background: var(--pink-btn); color: #fff;
   border: 4px solid var(--ink); box-shadow: 0 7px 0 var(--ink);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  font-weight: 700; font-size: var(--t-sm); line-height: 1.1; text-align: center; cursor: pointer;
+  font-weight: 700; font-size: var(--t-xs); line-height: 1.1; text-align: center; cursor: pointer;
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .talk-btn.on { background: var(--yellow); color: var(--ink); transform: scale(1.08); }
@@ -222,7 +222,7 @@
 
 /* small phones (SE) and short screens: same layout, tighter */
 @media (max-width: 400px) {
-  .talk-btn { width: 104px; height: 104px; font-size: var(--t-sm); }
+  .talk-btn { width: 92px; height: 92px; font-size: var(--t-xs); }
   .sess-bottom .sess-side-btn { font-size: var(--t-sm); padding: 0 8px; }
 }
 @media (max-height: 700px) and (min-height: 501px) {
