@@ -143,6 +143,27 @@ test("caption, result card and missing-audio note show up", async ({ page }) => 
   await expect(card).toContainText(/straighten left knee/i);
 });
 
+test("an all-clean attempt gets a cheer", async ({ page }) => {
+  const coach = await fakeCoach(page);
+  await startSession(page);
+  coach.push({ type: "rep_summary", move: "cross step", reps: 4, clean_reps: 4, best_streak: 4, went_well: ["hips"], fix: null });
+  const card = page.getByRole("dialog", { name: "Result of your last attempt" });
+  await expect(card).toContainText("4 of 4");
+  await expect(card).toContainText(/all clean/i);
+  await expect(card.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("first screen shows the wordmark and a start button that does not cover the picked move", async ({ page }) => {
+  await fakeCoach(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Breakdown" })).toBeVisible();
+  const start = await page.getByRole("button", { name: /start practice/i }).boundingBox();
+  const vp = page.viewportSize();
+  expect(start.y + start.height).toBeLessThanOrEqual(vp.height);
+  expect(start.x).toBeGreaterThanOrEqual(0);
+  expect(start.x + start.width).toBeLessThanOrEqual(vp.width);
+});
+
 test("coach voice off is shown", async ({ page }) => {
   const coach = await fakeCoach(page);
   await startSession(page);

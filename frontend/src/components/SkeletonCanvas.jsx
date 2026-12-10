@@ -8,7 +8,7 @@ const CONNECTIONS = [
 
 // Light screen (the phone): cream page, ink bones with a yellow core. The second screen
 // (mirror, on a dark page) passes `dark` and gets a light skeleton instead.
-const OK = "#00c389", MID = "#ffd23f", BAD = "#ff3d81", INK = "#2b1055", CREAM = "#fff4d6";
+const OK = "#00c389", MID = "#ffd23f", BAD = "#ff3d81", PINK = "#ff3d81", INK = "#2b1055", CREAM = "#fff4d6";
 const JOINT_COLOR = (v) => v >= 0.7 ? OK : v >= 0.4 ? MID : BAD;
 const LINE_ALPHA = (va, vb) => {
   const avg = (va + vb) / 2;
@@ -27,25 +27,60 @@ function drawBackground(ctx, W, H, dark) {
   }
 }
 
+// A chunky figure instead of a stick drawing: round limbs, a torso and a head, in brand colors,
+// with small joint dots on top (green, yellow or pink by how well the joint was seen) so the pose
+// is still easy to judge. Limb thickness follows how wide the shoulders appear.
 function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
   if (!landmarks || landmarks.length === 0) return;
-  ctx.lineCap = "round";
-  const bones = CONNECTIONS.filter(([a, b]) => a < landmarks.length && b < landmarks.length);
-  const seg = (a, b) => { ctx.beginPath(); ctx.moveTo(landmarks[a][0] * W, landmarks[a][1] * H); ctx.lineTo(landmarks[b][0] * W, landmarks[b][1] * H); ctx.stroke(); };
-  for (const [a, b] of bones) {          // outline first, then the colored core
-    ctx.globalAlpha = LINE_ALPHA(visibility[a] || 0, visibility[b] || 0);
-    ctx.strokeStyle = dark ? "#060608" : INK; ctx.lineWidth = 11; seg(a, b);
-    ctx.strokeStyle = dark ? "#fff" : MID; ctx.lineWidth = 5; seg(a, b);
+  const P = (i) => [landmarks[i][0] * W, landmarks[i][1] * H];
+  const has = (...ids) => ids.every((i) => i < landmarks.length);
+  const vis = (i) => visibility[i] || 0;
+  const outline = dark ? "#060608" : INK;
+  const limbFill = dark ? "#ffffff" : PINK;
+  const torsoFill = dark ? "#d8d8d8" : MID;
+  const shoulder = has(11, 12) ? Math.hypot(P(11)[0] - P(12)[0], P(11)[1] - P(12)[1]) : W * 0.2;
+  const w = Math.min(Math.max(shoulder * 0.3, 12), 44);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+  const stroke = (pts, width, color, alpha) => {
+    ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+  };
+  const limb = (ids) => {
+    if (!has(...ids)) return;
+    const pts = ids.map(P);
+    const a = Math.min(...ids.map((i) => LINE_ALPHA(vis(i), vis(i))));
+    stroke(pts, w + 7, outline, a);
+    stroke(pts, w, limbFill, a);
+  };
+  // legs and arms first, torso over them, head on top
+  limb([23, 25, 27]); limb([24, 26, 28]);
+  limb([11, 13, 15]); limb([12, 14, 16]);
+  if (has(11, 12, 23, 24)) {
+    const t = [11, 12, 24, 23].map(P);
+    const a = Math.min(...[11, 12, 23, 24].map((i) => LINE_ALPHA(vis(i), vis(i))));
+    ctx.globalAlpha = a; ctx.beginPath(); t.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+    ctx.lineWidth = w * 0.9 + 7; ctx.strokeStyle = outline; ctx.stroke();
+    ctx.lineWidth = w * 0.9; ctx.strokeStyle = torsoFill; ctx.stroke(); ctx.fillStyle = torsoFill; ctx.fill();
+  }
+  if (has(0) && vis(0) > 0.3) {
+    const [hx, hy] = P(0);
+    const r = Math.max(w * 0.95, 14);
+    if (has(11, 12)) {   // neck, so the head is joined to the shoulders
+      const nx = (P(11)[0] + P(12)[0]) / 2, ny = (P(11)[1] + P(12)[1]) / 2;
+      stroke([[nx, ny], [hx, hy]], w * 0.6 + 7, outline, 1);
+      stroke([[nx, ny], [hx, hy]], w * 0.6, limbFill, 1);
+    }
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(hx, hy, r + 3.5, 0, Math.PI * 2); ctx.fillStyle = outline; ctx.fill();
+    ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fillStyle = dark ? "#fff" : "#fff"; ctx.fill();
   }
   ctx.globalAlpha = 1;
-  const mapped = new Set(CONNECTIONS.flat());
-  for (const i of mapped) {
+  for (const i of new Set(CONNECTIONS.flat())) {
     if (i >= landmarks.length) continue;
-    const x = landmarks[i][0] * W, y = landmarks[i][1] * H;
-    ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2);
-    ctx.fillStyle = dark ? "#060608" : INK; ctx.fill();
-    ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = JOINT_COLOR(visibility[i] || 0); ctx.fill();
+    const [x, y] = P(i);
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fillStyle = outline; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fillStyle = JOINT_COLOR(vis(i)); ctx.fill();
   }
 }
 

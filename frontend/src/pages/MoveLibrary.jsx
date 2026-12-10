@@ -73,11 +73,6 @@ export default function MoveLibrary({ onStart }) {
 
   const move = ordered.find((m) => m.id === selectedId);
 
-  // Keep the selected move visible in the list (matters on the phone strip).
-  useEffect(() => {
-    document.querySelector(".move-item.selected")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selectedId]);
-
   const start = useCallback(async () => {
     if (!move || starting) return;
     setStarting(true);
@@ -85,6 +80,8 @@ export default function MoveLibrary({ onStart }) {
     catch { setError("Couldn't start the session. Check that the backend is running."); setStarting(false); }
   }, [move, starting, onStart]);
 
+  // Arrow keys move the highlight; scroll it into view after React has drawn it.
+  const keepInView = () => setTimeout(() => document.querySelector(".move-item.selected")?.scrollIntoView({ block: "nearest" }), 0);
   useEffect(() => {
     const onKey = (e) => {
       if (!ordered.length || e.target.closest?.("input, textarea")) return;
@@ -92,9 +89,11 @@ export default function MoveLibrary({ onStart }) {
       if (e.key === "ArrowDown" || e.key === "ArrowRight") {
         e.preventDefault();
         setSelectedId(ordered[(i + 1) % ordered.length].id);
+        keepInView();
       } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
         e.preventDefault();
         setSelectedId(ordered[(i - 1 + ordered.length) % ordered.length].id);
+        keepInView();
       } else if (e.key === "Enter" && e.target === document.body) {
         start();
       }
@@ -122,12 +121,17 @@ export default function MoveLibrary({ onStart }) {
 
   return (
     <main className="library">
-      <header className="library-bar">
-        <Wordmark size={40} />
+      <header className="hero">
+        <Wordmark size={54} className="hero-logo" />
+        <div className="hero-row">
+          <p className="hero-tag">Your pocket dance coach. Prop up your phone and move!</p>
+          <div className="hero-art" aria-hidden="true">
+            <span className="hero-blob" />
+            <img src="/freeze.svg" alt="" width="110" height="137" />
+          </div>
+        </div>
         {sensors && <span className="pill yellow sensor-pill">Sensors connected</span>}
       </header>
-
-      <p className="library-tag">Your pocket dance coach. Prop up your phone and move!</p>
 
       {move && <MovePreview moveId={move.id} title={move.display_name} />}
 
@@ -179,6 +183,10 @@ export default function MoveLibrary({ onStart }) {
       )}
 
       <div className="start-bar">
+        <div className="start-pick">
+          <span>Ready to try</span>
+          <b>{move?.display_name}</b>
+        </div>
         <button type="button" className="btn" onClick={start} disabled={!move || starting}>
           {starting ? "Starting" : "Start practice"}
         </button>

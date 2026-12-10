@@ -22,7 +22,7 @@ function bounds(frames) {
 
 // highlight: preview joint indices to ring, e.g. the joint the coach is
 // talking about during a demo. initialSpeed: starting playback speed.
-export default function MovePreview({ moveId, title, highlight = [], initialSpeed = DEFAULT_SPEED }) {
+export default function MovePreview({ moveId, title, highlight = [], initialSpeed = DEFAULT_SPEED, compact = false }) {
   const canvasRef = useRef(null);
   const [data, setData] = useState(() => cache.get(moveId) || null);
   const [error, setError] = useState(null);
@@ -69,7 +69,7 @@ export default function MovePreview({ moveId, title, highlight = [], initialSpee
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
-      const pad = 0.16;
+      const pad = compact ? 0.06 : 0.16;
       const unit = Math.min(W * (1 - 2 * pad) / (b.maxX - b.minX || 1),
                             H * (1 - 2 * pad) / (b.maxY - b.minY || 1));
       const offX = W / 2 - ((b.minX + b.maxX) / 2) * unit;
@@ -121,7 +121,7 @@ export default function MovePreview({ moveId, title, highlight = [], initialSpee
     const onResize = () => render();
     window.addEventListener("resize", onResize);
     return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); };
-  }, [data, playing, speed, view, highlightKey]);
+  }, [data, playing, speed, view, highlightKey, compact]);
 
   return (
     <figure className="stage" aria-label={`Animated preview of ${title}`}>
@@ -133,14 +133,14 @@ export default function MovePreview({ moveId, title, highlight = [], initialSpee
           {playing ? "Pause" : "Play"}
         </button>
         <div className="segmented" role="group" aria-label="Playback speed">
-          {SPEEDS.map((s) => (
+          {(compact ? SPEEDS.filter((s) => s !== 0.75) : SPEEDS).map((s) => (
             <button key={s} type="button" aria-pressed={speed === s}
               onClick={() => setSpeed(s)} disabled={!data}>
               {s}x
             </button>
           ))}
         </div>
-        <div className="segmented" role="group" aria-label="Display style">
+        <div className="segmented view-picker" role="group" aria-label="Display style">
           {["figure", "skeleton"].map((v) => (
             <button key={v} type="button" aria-pressed={view === v}
               onClick={() => setView(v)} disabled={!data}>

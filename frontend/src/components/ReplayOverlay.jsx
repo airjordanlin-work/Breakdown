@@ -35,8 +35,11 @@ export default function ReplayOverlay({ frames, fix, onClose, onTryAgain, onExpl
         onChange={(e) => { setPlaying(false); seek(Number(e.target.value)); }} />
 
       <div className="replay-controls">
-        <button type="button" className="btn small yellow" onClick={togglePlay}>
-          {playing ? "Pause" : atEnd ? "Play again" : "Play"}
+        <button type="button" className="play-btn" onClick={togglePlay}
+          aria-label={playing ? "Pause" : atEnd ? "Play again" : "Play"}>
+          {playing
+            ? <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5" /><rect x="14" y="4" width="5" height="16" rx="1.5" /></svg>
+            : <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>}
         </button>
         <span className="picker">
           {SPEEDS.map((s) => (
@@ -45,12 +48,12 @@ export default function ReplayOverlay({ frames, fix, onClose, onTryAgain, onExpl
             </button>
           ))}
         </span>
-        {mistakeAt != null && (
-          <button type="button" className="btn small sec" onClick={() => { setPlaying(false); seek(mistakeAt); onExplain?.(); }}>
-            Show the mistake
-          </button>
-        )}
       </div>
+      {mistakeAt != null && (
+        <button type="button" className="btn small sec" onClick={() => { setPlaying(false); seek(mistakeAt); onExplain?.(); }}>
+          Show the mistake
+        </button>
+      )}
 
       {onTryAgain && <button type="button" className="btn" onClick={onTryAgain}>Try again!</button>}
     </div>

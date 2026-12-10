@@ -1,4 +1,5 @@
 import Wordmark from "./Wordmark";
+import Confetti from "./Confetti";
 
 const sentence = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
@@ -9,8 +10,12 @@ export default function ResultCard({ summary, onClose, onReplay, big = false }) 
   if (!summary) return null;
   const { move, reps, clean_reps: clean, went_well: wentWell = [], best_streak: best, fix } = summary;
 
+  const allClean = reps > 0 && clean === reps;
+
   return (
     <div role="dialog" aria-label="Result of your last attempt" className={`result ${big ? "result--big" : ""}`}>
+      {allClean && !big && <Confetti />}
+      {allClean && <div className="sticker">All{" "}<br />clean!</div>}
       <div className="result-inner">
         <Wordmark size={big ? 40 : 28} />
         <h2 className="result-move">{sentence(String(move || ""))}</h2>
