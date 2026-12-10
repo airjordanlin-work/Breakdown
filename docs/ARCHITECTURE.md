@@ -80,7 +80,7 @@ Not built: barge-in (the coach stopping when the dancer interrupts). It is a lat
 
 ## Voice output (EXISTS)
 
-`voice.py` synthesizes speech with Kokoro ONNX on the server and streams audio chunks to the browser over the session WebSocket in a binary frame defined in `audio_frames.py`. The phone plays them, so sound reaches the device that is in the dancer's hand. Browsers block audio until a tap, hence the TAP FOR SOUND prompt.
+`voice.py` synthesizes speech on the server with Kokoro MLX when available (Apple Silicon) and Kokoro ONNX otherwise and streams audio chunks to the browser over the session WebSocket in a binary frame defined in `audio_frames.py`. The phone plays them, so sound reaches the device that is in the dancer's hand. Browsers block audio until a tap, hence the TAP FOR SOUND prompt.
 
 Every external call (Claude, speech to text, TTS) has a timeout and a templated fallback, so the app degrades to captions or quiet instead of crashing.
 

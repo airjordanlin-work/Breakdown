@@ -230,3 +230,4 @@ backend/kokoro-v1.0.onnx
 # Playwright
 test-results/
 playwright-report/
+*.whl

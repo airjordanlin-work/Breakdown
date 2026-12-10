@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import io
+import os
+import platform
+import sys
 import random
 import subprocess
 import tempfile
@@ -53,6 +56,25 @@ NO_BODY_PHRASES = [
 ]
 
 
+# Kokoro MLX (Apple Silicon only) is preferred. Set TTS_ENGINE=onnx to force ONNX.
+MLX_MODEL_ID = "mlx-community/Kokoro-82M-bf16"
+MLX_VOICE_MAP = {"female": "af_bella", "male": "am_michael"}
+MLX_SAMPLE_RATE = 24000
+
+
+def _mlx_allowed() -> bool:
+    """MLX only on Apple Silicon, and not when TTS_ENGINE=onnx."""
+    if os.environ.get("TTS_ENGINE", "auto").lower() == "onnx":
+        return False
+    return sys.platform == "darwin" and platform.machine() == "arm64"
+
+
+def _load_mlx():
+    """Return a loaded mlx-audio Kokoro model, or raise if unavailable."""
+    from mlx_audio.tts.utils import load_model  # ImportError off Apple Silicon
+    return load_model(MLX_MODEL_ID)
+
+
 MIN_KOKORO_VERSION = (0, 4, 4)   # first release that reads the v1.0 (.npz) voices file
 
 
@@ -94,6 +116,9 @@ def describe_load_failure(exc: Exception) -> str:
 class VoiceCoach:
     """Async voice coach using Kokoro TTS — runs fully local, no API required."""
 
+    _mlx = None          # class defaults so tests that skip __init__ still work
+    engine = "none"
+
     def __init__(self, cooldown: float = 4.0, gender: str = "female") -> None:
         self._cooldown           = cooldown
         self._gender             = gender
@@ -102,11 +127,32 @@ class VoiceCoach:
         self._lock               = threading.Lock()
         self._synth_lock         = threading.Lock()   # Kokoro is not shared across threads
         self._kokoro             = None
+        self._mlx                = None
+        self.engine: str         = "none"
         self._available          = False
         # Why TTS is off, shown in the server log and the client UI. None when ready.
         self.unavailable_reason: str | None = "not loaded"
         self._recent: list[str]  = []   # tracks recently used phrases to avoid repetition
 
+        if _mlx_allowed():
+            try:
+                self._mlx = _load_mlx()
+                # Prove it end to end now: load_model does not import misaki or fetch
+                # voice files, so a broken install only shows on the first synth.
+                if not self._mlx_samples("Ready"):
+                    raise RuntimeError("probe synth returned no audio")
+                self._available = True
+                self.unavailable_reason = None
+                self.engine = "mlx"
+                print(f"VoiceCoach: ready (Kokoro MLX) - {gender} voice ({MLX_VOICE_MAP[gender]})")
+                return
+            except Exception as e:
+                self._mlx = None
+                print(f"VoiceCoach: Kokoro MLX unavailable ({type(e).__name__}: {e}); falling back to Kokoro ONNX")
+
+        self._load_onnx(gender)
+
+    def _load_onnx(self, gender: str) -> None:
         try:
             from kokoro_onnx import Kokoro
             if not MODEL_PATH.exists():
@@ -122,6 +168,7 @@ class VoiceCoach:
 
             self._kokoro    = Kokoro(str(MODEL_PATH), str(VOICES_PATH))
             self._available = True
+            self.engine = "onnx"
             self.unavailable_reason = None
             print(f"VoiceCoach: ready — {gender} voice ({VOICE_MAP[gender]})")
 
@@ -132,6 +179,17 @@ class VoiceCoach:
             self.unavailable_reason = f"Kokoro failed to load (kokoro-onnx {_kokoro_version() or 'unknown'}): {e}"
             print(f"VoiceCoach: failed to load — {e}")
             print(f"  {describe_load_failure(e)}")
+
+
+    def _mlx_samples(self, text: str):
+        """Render text with MLX; returns (samples, rate) or None when empty."""
+        import numpy as np
+        voice = MLX_VOICE_MAP[self._gender]
+        chunks = [np.asarray(r.audio, dtype=np.float32).reshape(-1)
+                  for r in self._mlx.generate(text=text, voice=voice, speed=1.0, lang_code="a")]
+        if not chunks:
+            return None
+        return np.concatenate(chunks), MLX_SAMPLE_RATE
 
     def _pick(self, phrases: list[str]) -> str:
         """Pick a phrase not recently used to avoid repetition."""
@@ -171,9 +229,22 @@ class VoiceCoach:
         try:
             import soundfile as sf
             with self._synth_lock:
-                samples, sample_rate = self._kokoro.create(
-                    text, voice=VOICE_MAP[self._gender], speed=1.0
-                )
+                result = None
+                if self._mlx is not None:
+                    try:
+                        result = self._mlx_samples(text)
+                    except Exception as e:
+                        # Missing dependency, Metal or thread error: switch engines for good.
+                        print(f"VoiceCoach: Kokoro MLX failed at synth ({type(e).__name__}: {e}); falling back to Kokoro ONNX")
+                        self._mlx = None
+                        self._load_onnx(self._gender)
+                        if not self._available:
+                            return None
+                if result is None and self._mlx is None and self._kokoro is not None:
+                    result = self._kokoro.create(text, voice=VOICE_MAP[self._gender], speed=1.0)
+                if result is None:
+                    return None
+                samples, sample_rate = result
             buf = io.BytesIO()
             sf.write(buf, samples, sample_rate, format="WAV", subtype="PCM_16")
             return buf.getvalue()
