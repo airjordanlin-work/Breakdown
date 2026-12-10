@@ -118,17 +118,24 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
     body(); ctx.fillStyle = torsoFill; ctx.fill();
   }
   if (has(0) && vis(0) > 0.3) {
-    const [hx, hy] = P(0);
-    const r = Math.max(u * 1.25, 14);
-    if (has(11, 12)) {   // neck
+    let [hx, hy] = P(0);
+    const r = Math.max(u * 1.45, 14);
+    if (has(11, 12)) {   // neck: the head sits close to the shoulders, whatever the nose data says
       const nx = (P(11)[0] + P(12)[0]) / 2, ny = (P(11)[1] + P(12)[1]) / 2;
+      const ddx = hx - nx, ddy = hy - ny, dd = Math.hypot(ddx, ddy) || 1;
+      const reach = Math.min(Math.max(dd, r * 1.35), r * 1.75);
+      hx = nx + (ddx / dd) * reach; hy = ny + (ddy / dd) * reach;
       ctx.globalAlpha = 1; shape((e) => capsule(ctx, [nx, ny], [hx, hy], u * 0.55 + e, u * 0.5 + e), limbFill, 1);
     }
     ctx.globalAlpha = 1;
     shape((e) => { ctx.beginPath(); ctx.arc(hx, hy, r + e, 0, Math.PI * 2); }, "#fff", 1);
-    ctx.fillStyle = INK; ctx.strokeStyle = INK;   // eyes and a smile
-    for (const dx of [-0.34, 0.34]) { ctx.beginPath(); ctx.arc(hx + r * dx, hy - r * 0.12, Math.max(r * 0.12, 2), 0, Math.PI * 2); ctx.fill(); }
-    ctx.lineWidth = Math.max(r * 0.1, 2); ctx.beginPath(); ctx.arc(hx, hy + r * 0.05, r * 0.46, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+    ctx.save();   // eyes and a smile, turned with the head so a flipped pose still reads
+    const tilt = has(11, 12) ? Math.atan2(hy - (P(11)[1] + P(12)[1]) / 2, hx - (P(11)[0] + P(12)[0]) / 2) + Math.PI / 2 : 0;
+    ctx.translate(hx, hy); ctx.rotate(tilt);
+    ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineCap = "round";
+    for (const dx of [-0.34, 0.34]) { ctx.beginPath(); ctx.arc(r * dx, -r * 0.12, Math.max(r * 0.12, 2), 0, Math.PI * 2); ctx.fill(); }
+    ctx.lineWidth = Math.max(r * 0.1, 2); ctx.beginPath(); ctx.arc(0, r * 0.05, r * 0.46, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+    ctx.restore();
   }
   ctx.globalAlpha = 1;
   for (const i of new Set(CONNECTIONS.flat())) {   // joint dots, small and quiet
@@ -247,7 +254,7 @@ export default function SkeletonCanvas({
           const ys = vis.map((i) => landmarks[i][1]), xs = vis.map((i) => landmarks[i][0]);
           const y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
           const bh = Math.max(y1 - y0 + 0.08, 0.2), bw = Math.max(x1 - x0 + 0.08, 0.2);
-          const want = Math.max(1, Math.min(1.55, (0.8 * sh) / (bh * H * k0), (0.92 * sw) / (bw * W * k0)));
+          const want = Math.max(1, Math.min(1.55, (0.86 * sh) / (bh * H * k0), (0.92 * sw) / (bw * W * k0)));
           cam.k += (want - cam.k) * 0.06;
           cam.cx += ((x0 + x1) / 2 - cam.cx) * 0.06;
           cam.cy += ((y0 + y1) / 2 - cam.cy) * 0.06;
@@ -255,7 +262,7 @@ export default function SkeletonCanvas({
       }
       const k = k0 * cam.k;
       ctx.beginPath(); ctx.roundRect(16, top, sw, sh, 28); ctx.clip();
-      ctx.translate(16 + sw / 2 - cam.cx * W * k, top + sh / 2 - cam.cy * H * k - 20); ctx.scale(k, k);
+      ctx.translate(16 + sw / 2 - cam.cx * W * k, top + sh / 2 - cam.cy * H * k - 16); ctx.scale(k, k);
     }
     if (landmarks && landmarks.length > 0) {
       // Mirror view (second screen): flip the body but never the text.
