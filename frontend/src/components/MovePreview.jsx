@@ -3,8 +3,6 @@ import { drawFigure, drawSkeleton, lerpPose } from "../render/figure";
 import { apiFetch } from "../api";
 
 const cache = new Map();          // move id -> preview data, so switching back is instant
-const TRAIL = 4;                  // afterimages drawn behind the current pose
-const TRAIL_GAP = 3;              // frames between afterimages
 const SPEEDS = [0.25, 0.5, 0.75, 1];
 const DEFAULT_SPEED = 0.5;
 
@@ -22,7 +20,7 @@ function bounds(frames) {
 
 // highlight: preview joint indices to ring, e.g. the joint the coach is
 // talking about during a demo. initialSpeed: starting playback speed.
-export default function MovePreview({ moveId, title, highlight = [], initialSpeed = DEFAULT_SPEED, compact = false }) {
+export default function MovePreview({ moveId, title, highlight = [], initialSpeed = DEFAULT_SPEED, compact = false, bare = false }) {
   const canvasRef = useRef(null);
   const [data, setData] = useState(() => cache.get(moveId) || null);
   const [error, setError] = useState(null);
@@ -69,7 +67,7 @@ export default function MovePreview({ moveId, title, highlight = [], initialSpee
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
-      const pad = compact ? 0.06 : 0.16;
+      const pad = bare ? 0.04 : compact ? 0.06 : 0.16;
       const unit = Math.min(W * (1 - 2 * pad) / (b.maxX - b.minX || 1),
                             H * (1 - 2 * pad) / (b.maxY - b.minY || 1));
       const offX = W / 2 - ((b.minX + b.maxX) / 2) * unit;
@@ -85,10 +83,6 @@ export default function MovePreview({ moveId, title, highlight = [], initialSpee
       ctx.stroke();
 
       const pos = posRef.current;
-      for (let k = TRAIL; k >= 1; k--) {
-        drawSkeleton(ctx, poseAt(pos - k * TRAIL_GAP), bones, map, "#ff3d81", 4,
-                     0.08 + (TRAIL - k) * 0.06);
-      }
       const pose = poseAt(pos);
       if (view === "figure") {
         drawFigure(ctx, pose, map, unit);
@@ -121,14 +115,14 @@ export default function MovePreview({ moveId, title, highlight = [], initialSpee
     const onResize = () => render();
     window.addEventListener("resize", onResize);
     return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); };
-  }, [data, playing, speed, view, highlightKey, compact]);
+  }, [data, playing, speed, view, highlightKey, compact, bare]);
 
   return (
-    <figure className="stage" aria-label={`Animated preview of ${title}`}>
+    <figure className={bare ? "stage stage--bare" : "stage"} aria-label={`Animated preview of ${title}`}>
       <canvas ref={canvasRef} className="stage-canvas" />
       {!data && !error && <p className="stage-note">Loading preview</p>}
       {error && <p className="stage-note">{error}</p>}
-      <figcaption className="stage-controls">
+      {!bare && <figcaption className="stage-controls">
         <button type="button" onClick={() => setPlaying((p) => !p)} disabled={!data}>
           {playing ? "Pause" : "Play"}
         </button>
@@ -148,7 +142,7 @@ export default function MovePreview({ moveId, title, highlight = [], initialSpee
             </button>
           ))}
         </div>
-      </figcaption>
+      </figcaption>}
     </figure>
   );
 }

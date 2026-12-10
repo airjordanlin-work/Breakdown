@@ -3,6 +3,11 @@
 // result card and captions appear, and hold-to-talk sends the right messages.
 import { test, expect } from "@playwright/test";
 
+// The first-launch tutorial is covered by its own test; everywhere else it is already seen.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("breakdown_tutorial_done", "1"));
+});
+
 // Fake the session WebSocket. Returns the list of messages the page sent,
 // and a `push` function that sends a message to the page.
 async function fakeCoach(page, { onMessage } = {}) {
@@ -145,7 +150,7 @@ test("caption, result card and missing-audio note show up", async ({ page }) => 
   coach.push({ type: "coach_cue", cue: "Nice. Straighten the left knee.", turn_id: 1, mode: "debrief" });
   await expect(page.getByText("Straighten the left knee")).toBeVisible();
   coach.push({ type: "coach_audio_skipped", turn_id: 1, reason: "tts timed out" });
-  await expect(page.getByText(/no audio for the last cue: tts timed out/i)).toBeVisible();
+  await expect(page.getByText(/no sound for that last tip/i)).toBeVisible();
   coach.push({
     type: "rep_summary", move: "cross step", reps: 5, clean_reps: 3, best_streak: 2,
     went_well: ["hips"], fix: { joint: "left knee", fix: "straighten", checkpoint: 2, of: 4 },
@@ -180,7 +185,12 @@ test("coach voice off is shown", async ({ page }) => {
   const coach = await fakeCoach(page);
   await startSession(page);
   coach.push({ type: "voice_status", available: false, reason: "Kokoro model file missing" });
-  await expect(page.getByText(/coach voice is off: kokoro model file missing/i)).toBeVisible();
+  await expect(page.getByText(/coach voice is off for now/i)).toBeVisible();
+  // the technical reason is only for the debug view
+  await expect(page.getByText(/kokoro model file missing/i)).toBeHidden();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: /debug info/i }).click();
+  await expect(page.getByText(/kokoro model file missing/i)).toBeVisible();
 });
 
 test("hold to talk sends ptt_start then ptt_end", async ({ page, browserName }) => {
@@ -202,16 +212,47 @@ test("hold to talk sends ptt_start then ptt_end", async ({ page, browserName }) 
   await expect.poll(() => coach.sent.map((m) => m.type)).toContain("ptt_end");
 });
 
-test("without speech to text the typed question box is shown", async ({ page }) => {
+test("without speech to text, the mic button opens the typing box", async ({ page }) => {
   await page.route("**/api/stt/status", (r) =>
     r.fulfill({ json: { available: false, state: "off", reason: "not installed" } }));
   const coach = await fakeCoach(page);
   await startSession(page);
+  // hidden until asked for
+  await expect(page.getByLabel("Ask the coach")).toBeHidden();
+  const talk = page.getByRole("button", { name: "Hold to talk to the coach" });
+  const box0 = await talk.boundingBox();
+  await page.mouse.move(box0.x + box0.width / 2, box0.y + box0.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
   const box = page.getByLabel("Ask the coach");
   await expect(box).toBeVisible();
   await box.fill("how did I do?");
   await box.press("Enter");
   await expect.poll(() => coach.sent.find((m) => m.type === "chat")?.text).toBe("how did I do?");
+});
+
+test("first launch shows a three-step tutorial once, and it can be skipped", async ({ page }) => {
+  // clear the flag on the first load only, so the reload below sees what the app saved
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("tut-reset")) { sessionStorage.setItem("tut-reset", "1"); localStorage.removeItem("breakdown_tutorial_done"); }
+  });
+  await fakeCoach(page);
+  await page.goto("/");
+  const tut = page.getByRole("dialog", { name: "How it works" });
+  await expect(tut).toContainText("Step 1 of 3");
+  await tut.getByRole("button", { name: "Next" }).click();
+  await expect(tut).toContainText("Step 2 of 3");
+  await tut.getByRole("button", { name: "Next" }).click();
+  await expect(tut).toContainText("Step 3 of 3");
+  await tut.getByRole("button", { name: "Let's go!" }).click();
+  await expect(tut).toBeHidden();
+  await page.goto("/");   // seen: it does not come back by itself
+  await expect(page.getByRole("button", { name: /start practice/i })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "How it works" })).toBeHidden();
+  // but it can be opened again and skipped
+  await page.getByRole("button", { name: "How it works" }).click();
+  await page.getByRole("dialog", { name: "How it works" }).getByRole("button", { name: "Skip" }).click();
+  await expect(page.getByRole("dialog", { name: "How it works" })).toBeHidden();
 });
 
 test.describe("landscape phone", () => {

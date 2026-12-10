@@ -4,7 +4,8 @@ import { apiFetch } from "../api";
 export function useSession() {
   const [sessionId, setSessionId] = useState(null);
   const [loading, setLoading]     = useState(false);
-  const startSession = useCallback(async (config = {}) => {
+  const [moveLabel, setMoveLabel] = useState("");
+  const startSession = useCallback(async (config = {}, label = "") => {
     setLoading(true);
     try {
       const res = await apiFetch(`/session/start`, {
@@ -13,10 +14,11 @@ export function useSession() {
         body: JSON.stringify(config),
       });
       const { session_id } = await res.json();
+      setMoveLabel(label);
       setSessionId(session_id);
       return session_id;
     } finally { setLoading(false); }
   }, []);
   const endSession = useCallback(() => setSessionId(null), []);
-  return { sessionId, loading, startSession, endSession };
+  return { sessionId, loading, moveLabel, startSession, endSession };
 }

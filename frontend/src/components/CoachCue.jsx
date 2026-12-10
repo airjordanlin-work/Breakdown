@@ -13,7 +13,9 @@ export default function CoachCue({ cue, size = CAPTION_SIZES[0] }) {
     setDisplayed(cue);
     setVisible(true);
     const t = setTimeout(() => setVisible(false), 5000);
-    return () => clearTimeout(t);
+    // after the fade, remove it so a hidden caption never takes up room
+    const t2 = setTimeout(() => setDisplayed(""), 5600);
+    return () => { clearTimeout(t); clearTimeout(t2); };
   }, [cue]);
 
   if (!displayed) return null;

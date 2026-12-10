@@ -12,7 +12,6 @@ export default function FramingGuide({ problem }) {
       <div className="bubble framing-text">
         <small>Get in frame</small>
         <div className="framing-problem">{problem || "Hold still"}</div>
-        <div className="framing-hint">Prop the phone up and stand 2 to 3 meters away</div>
       </div>
     </div>
   );

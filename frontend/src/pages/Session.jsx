@@ -34,7 +34,7 @@ function loadCaptionSize() {
   }
 }
 
-export default function Session({ sessionId, onEnd }) {
+export default function Session({ sessionId, moveLabel = "", onEnd }) {
   const [landmarks,   setLandmarks]   = useState([]);
   const [visibility,  setVisibility]  = useState([]);
   const [ghostBones,  setGhostBones]  = useState([]);
@@ -139,7 +139,7 @@ export default function Session({ sessionId, onEnd }) {
 
   const handleMessage = useCallback((msg) => {
     if (msg.type === "voice_status") {
-      setAudioNote(msg.available ? null : `Coach voice is off: ${msg.reason}`);
+      setAudioNote(msg.available ? null : { why: msg.reason });
       return;
     }
     if (msg.type === "rep_summary") {
@@ -172,7 +172,7 @@ export default function Session({ sessionId, onEnd }) {
       return;
     }
     if (msg.type === "coach_audio_skipped") {
-      setAudioNote(`No audio for the last cue: ${msg.reason}`);
+      setAudioNote({ why: msg.reason, last: true });
       return;
     }
     if (msg.type === "demo") {
@@ -280,8 +280,8 @@ export default function Session({ sessionId, onEnd }) {
   const startTalk = useCallback(() => {
     setMicNote(null);
     unlockSound().catch(() => {});
+    if (sttOk === false) { setTypeMode(true); return; }   // no speech to text here: open the typing box instead
     if (!sendJson({ type: "ptt_start" })) return;
-    if (sttOk === false) return;   // the coach answers "type instead"; no need for the mic
     holdingRef.current = true;
     setHolding(true);
     holdTimer.current = setTimeout(endTalk, MAX_HOLD_MS);
@@ -319,11 +319,10 @@ export default function Session({ sessionId, onEnd }) {
     return () => { clearTimeout(t); stopCapture(); };
   }, [startCapture, stopCapture]);
 
-  const displayName = moveName
-    ? moveName.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())
-    : null;
+  const displayName = moveLabel
+    || (moveName ? moveName.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
-  const showChat = wsReady && (typeMode || sttOk === false);
+  const showChat = wsReady && typeMode;
 
   return (
     <div className="sess-root">
@@ -387,7 +386,12 @@ export default function Session({ sessionId, onEnd }) {
             Tap for sound
           </button>
         )}
-        {audioNote && <div className="bubble yellow">{audioNote}</div>}
+        {audioNote && (
+          <div className="bubble yellow">
+            {audioNote.last ? "No sound for that last tip." : "Coach voice is off for now."}
+            {debugMode && audioNote.why && <small className="why">{audioNote.why}</small>}
+          </div>
+        )}
         {framing.ready && guidance && !aligned && <div className="bubble"><small>Tip</small>{guidance}</div>}
         {micNote && <div className="bubble yellow">{micNote}</div>}
         {heard && <div className="bubble"><small>You said</small>{heard}</div>}
