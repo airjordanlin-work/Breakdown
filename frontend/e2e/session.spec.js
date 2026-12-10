@@ -29,8 +29,21 @@ async function fakeCoach(page, { onMessage } = {}) {
 async function startSession(page) {
   await page.goto("/");
   await page.getByRole("button", { name: /start practice/i }).click();
+  // The start countdown covers the screen for a few seconds; tapping it skips it.
+  await page.getByRole("dialog", { name: "Get ready" }).click();
+  await expect(page.getByRole("dialog", { name: "Get ready" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Show me the move slowly" })).toBeVisible();
 }
+
+test("a start countdown shows first and ends by itself", async ({ page }) => {
+  await fakeCoach(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: /start practice/i }).click();
+  const count = page.getByRole("dialog", { name: "Get ready" });
+  await expect(count).toBeVisible();
+  await expect(count).toContainText("5");
+  await expect(count).toBeHidden({ timeout: 10_000 });
+});
 
 // The three buttons along the bottom must not overlap each other.
 test("Show me, the mic and Done sit side by side without overlapping", async ({ page }) => {

@@ -22,7 +22,7 @@
   padding: var(--pad-top) var(--pad-x) 8px;
 }
 .sess-top .sp { flex: 1; }
-.sess-top .pill { min-width: 0; flex: 0 1 auto; }
+.sess-top .pill { min-width: 0; flex: 0 1 auto; font-size: 20px; min-height: 50px; }
 .sess-top .pill.ok { background: var(--ok); color: #fff; }
 
 /* settings menu */
@@ -53,7 +53,7 @@
    there are too many), the coach's caption last. Nothing in it can overlap. */
 .sess-stack {
   position: absolute; z-index: 4; left: var(--pad-x); right: var(--pad-x);
-  top: calc(var(--pad-top) + 64px); bottom: calc(var(--pad-bottom) + 130px);
+  top: calc(var(--pad-top) + 64px); bottom: calc(var(--pad-bottom) + 144px);
   display: flex; flex-direction: column; gap: 10px; pointer-events: none;
 }
 .sess-notes {
@@ -61,11 +61,11 @@
   overflow: hidden;
 }
 .sess-notes > * { pointer-events: auto; max-width: 100%; flex: none; }
-.sess-notes .bubble { font-size: 16px; padding: 10px 14px; box-shadow: 0 4px 0 var(--ink); }
+.sess-notes .bubble { font-size: 20px; padding: 10px 14px; box-shadow: 0 4px 0 var(--ink); }
 .note-btn { cursor: pointer; font-family: var(--font); }
 .sess-debug { font-size: 13px !important; font-weight: 600; line-height: 1.5; pointer-events: none; }
-.flash-title { font-size: 24px; font-weight: 700; line-height: 1.1; text-transform: capitalize; }
-.flash-line { display: flex; justify-content: space-between; gap: 18px; font-size: 14px; font-weight: 700; text-transform: capitalize; margin-top: 4px; }
+.flash-title { font-size: 32px; font-weight: 700; line-height: 1.1; text-transform: capitalize; }
+.flash-line { display: flex; justify-content: space-between; gap: 18px; font-size: 18px; font-weight: 700; text-transform: capitalize; margin-top: 4px; }
 .flash-off { font-size: 12px; color: var(--soft); font-weight: 600; }
 .meter { height: 10px; background: #ece3f6; border: 2px solid var(--ink); border-radius: 6px; margin-top: 5px; overflow: hidden; min-width: 150px; }
 .meter i { display: block; height: 100%; transition: width 0.3s; }
@@ -89,11 +89,11 @@
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
   padding: 0 var(--pad-x) var(--pad-bottom);
 }
-.sess-side-btn { height: 52px; min-height: 52px; font-size: 16px; padding: 0 14px; }
+.sess-side-btn { height: 60px; min-height: 60px; font-size: 20px; padding: 0 14px; }
 .sess-bottom > .sess-side-btn:first-child { justify-self: start; }
 .sess-bottom > .sess-side-btn:last-child { justify-self: end; }
 .talk-btn {
-  width: 108px; height: 108px; border-radius: 50%; background: var(--pink); color: #fff;
+  width: 120px; height: 120px; border-radius: 50%; background: var(--pink); color: #fff;
   border: 4px solid var(--ink); box-shadow: 0 7px 0 var(--ink);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   font-weight: 700; font-size: 14px; line-height: 1.1; text-align: center; cursor: pointer;
@@ -115,7 +115,7 @@
 }
 .framing-outline svg { width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-opacity: 0.4; stroke-width: 3; stroke-linecap: round; }
 .framing-text { max-width: 320px; text-align: center; }
-.framing-problem { font-size: 20px; font-weight: 700; }
+.framing-problem { font-size: 28px; font-weight: 700; }
 .framing-hint { font-size: 14px; font-weight: 400; color: var(--soft); margin-top: 2px; }
 
 /* full-screen cards */
@@ -128,16 +128,17 @@
 .demo { z-index: 8; }
 .replay { z-index: 9; }
 .result-inner { display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: center; }
-.result-move { font-size: 30px; font-weight: 700; line-height: 1.1; }
+.result-move { font-size: 42px; font-weight: 700; line-height: 1.1; }
 .result-stats { display: flex; gap: 12px; }
 .stat-tile {
   flex: 1; text-align: center; background: #fff; border: 3px solid var(--ink); border-radius: 22px;
   padding: 10px 12px; box-shadow: 0 5px 0 var(--ink);
 }
-.stat-tile b { display: block; font-family: var(--font-logo); font-weight: 800; font-size: 36px; line-height: 1.05; }
-.stat-tile span { font-size: 14px; font-weight: 600; color: var(--soft); }
-.result .bubble { font-size: 22px; }
-.result-where { font-size: 14px; font-weight: 600; margin-top: 4px; opacity: 0.8; }
+.stat-tile b { display: block; font-family: var(--font-logo); font-weight: 800; font-size: 52px; line-height: 1.05; }
+.stat-tile span { font-size: 18px; font-weight: 600; color: var(--soft); }
+.result .bubble { font-size: 30px; line-height: 1.2; }
+.result .bubble small { font-size: 16px; }
+.result-where { font-size: 18px; font-weight: 600; margin-top: 4px; opacity: 0.8; }
 .result-actions { display: flex; flex-direction: column; gap: 14px; padding-bottom: 6px; }
 .result--big .result-inner { max-width: 760px; }
 .result--big .result-move { font-size: 54px; }
@@ -151,11 +152,11 @@
 }
 .replay-stage canvas { flex: 1; min-height: 0; width: 100%; height: 100%; object-fit: contain; }
 .replay-error { position: absolute; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); text-align: center; }
-.replay-fix { font-size: 20px; }
+.replay-fix { font-size: 28px; }
 .replay-slider { width: 100%; height: 32px; accent-color: var(--pink); }
 .replay-controls { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
 .demo .library.demo-stage { flex: 1; min-height: 0; }
-.demo-focus { font-size: 20px; }
+.demo-focus { font-size: 26px; }
 
 /* short landscape phone: smaller mic, less room reserved */
 @media (max-height: 500px) {
@@ -167,3 +168,13 @@
   .framing-outline { height: 70%; }
   .sess-side-btn { height: 44px; min-height: 44px; }
 }
+
+/* start countdown */
+.countdown {
+  position: absolute; inset: 0; z-index: 9; background: var(--bg); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: var(--pad-top) 20px var(--pad-bottom); text-align: center;
+}
+.countdown-hint { font-size: 24px !important; max-width: 340px; }
+.countdown-num { font-family: var(--font-logo); font-weight: 800; font-size: min(55vw, 280px); line-height: 1; color: var(--pink); -webkit-text-stroke: 0.05em var(--ink); paint-order: stroke fill; text-shadow: 0.04em 0.05em 0 var(--ink); }
+.countdown-skip { font-weight: 600; color: var(--soft); font-size: 18px; }

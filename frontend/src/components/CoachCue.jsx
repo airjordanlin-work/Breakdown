@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 // Caption sizes in px. The coach's spoken words always show as text (NFR-17);
 // the dancer picks a size in the session menu.
-export const CAPTION_SIZES = [18, 22, 28];
+export const CAPTION_SIZES = [24, 30, 38];
 
 export default function CoachCue({ cue, size = CAPTION_SIZES[0] }) {
   const [visible, setVisible] = useState(false);

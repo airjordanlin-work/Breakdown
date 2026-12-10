@@ -18,6 +18,7 @@ import { useMicCapture, MAX_HOLD_MS } from "../hooks/useMicCapture";
 import TalkButton       from "../components/TalkButton";
 import ChatBox          from "../components/ChatBox";
 import Wordmark          from "../components/Wordmark";
+import Countdown         from "../components/Countdown";
 import SessionMenu      from "../components/SessionMenu";
 
 
@@ -59,6 +60,8 @@ export default function Session({ sessionId, onEnd }) {
     setCapSize(i);
     try { localStorage.setItem(CAPTION_SIZE_KEY, String(i)); } catch { /* private mode */ }
   };
+  const [counting, setCounting] = useState(true);   // start countdown, before the first rep
+  const endCountdown = useCallback(() => setCounting(false), []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [typeMode, setTypeMode] = useState(false);
   const [demo,        setDemo]        = useState(null);
@@ -445,6 +448,8 @@ export default function Session({ sessionId, onEnd }) {
         />
       )}
       <DemoOverlay key={demo?.requestId} demo={demo} onClose={closeDemo} />
+
+      {counting && <Countdown onDone={endCountdown} />}
 
       <canvas ref={canvasRef} style={{ display:"none" }} />
     </div>
