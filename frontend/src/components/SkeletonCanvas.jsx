@@ -128,14 +128,8 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
       ctx.globalAlpha = 1; shape((e) => capsule(ctx, [nx, ny], [hx, hy], u * 0.55 + e, u * 0.5 + e), limbFill, 1);
     }
     ctx.globalAlpha = 1;
-    shape((e) => { ctx.beginPath(); ctx.arc(hx, hy, r + e, 0, Math.PI * 2); }, "#fff", 1);
-    ctx.save();   // eyes and a smile, turned with the head so a flipped pose still reads
-    const tilt = has(11, 12) ? Math.atan2(hy - (P(11)[1] + P(12)[1]) / 2, hx - (P(11)[0] + P(12)[0]) / 2) + Math.PI / 2 : 0;
-    ctx.translate(hx, hy); ctx.rotate(tilt);
-    ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineCap = "round";
-    for (const dx of [-0.34, 0.34]) { ctx.beginPath(); ctx.arc(r * dx, -r * 0.12, Math.max(r * 0.12, 2), 0, Math.PI * 2); ctx.fill(); }
-    ctx.lineWidth = Math.max(r * 0.1, 2); ctx.beginPath(); ctx.arc(0, r * 0.05, r * 0.46, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
-    ctx.restore();
+    shape((e) => { ctx.beginPath(); ctx.arc(hx, hy, r + e, 0, Math.PI * 2); }, limbFill, 1);
+    
   }
   ctx.globalAlpha = 1;
   for (const i of new Set(CONNECTIONS.flat())) {   // joint dots, small and quiet

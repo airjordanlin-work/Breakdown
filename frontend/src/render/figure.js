@@ -137,14 +137,8 @@ export function drawFigure(ctx, pose, map, unit) {
   const hc = [neck[0] + (dx / d) * reach, neck[1] + (dy / d) * reach];
   const hr = unit * 0.38;
   part((e, c) => limb(ctx, neck, hc, unit * 0.14 + e, unit * 0.14 + e, c || LOOK.body));
-  part((e, c) => { ctx.fillStyle = c || "#fff"; ctx.beginPath(); ctx.arc(hc[0], hc[1], hr + e, 0, Math.PI * 2); ctx.fill(); });
-  ctx.save();
-  ctx.translate(hc[0], hc[1]); ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
-  ctx.fillStyle = LOOK.ink; ctx.strokeStyle = LOOK.ink;
-  for (const ex of [-0.34, 0.34]) { ctx.beginPath(); ctx.arc(hr * ex, -hr * 0.1, Math.max(hr * 0.12, 2), 0, Math.PI * 2); ctx.fill(); }
-  ctx.lineWidth = Math.max(hr * 0.1, 2); ctx.lineCap = "round";
-  ctx.beginPath(); ctx.arc(0, hr * 0.05, hr * 0.46, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
-  ctx.restore();
+  part((e, c) => { ctx.fillStyle = c || LOOK.body; ctx.beginPath(); ctx.arc(hc[0], hc[1], hr + e, 0, Math.PI * 2); ctx.fill(); });
+  
 
   arm(nearIsLeft, LOOK.body);
 }
