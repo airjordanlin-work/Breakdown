@@ -1,4 +1,5 @@
 import assert from "node:assert";
+import { framesBetween, KEEP_SECONDS, MAX_FRAMES, REPLAY_LEAD_S } from "../src/hooks/useFrameBuffer.js";
 import { durationOf, indexAt, advance, mistakePos, mistakeIndex, SPEEDS, DEFAULT_SPEED } from "../src/replayPlayback.js";
 
 const frames = [10, 10.5, 11, 11.5, 12].map((t) => ({ t, b64: "x" }));
@@ -32,4 +33,11 @@ assert.equal(marked.length, 1);
 // A backgrounded tab (huge step) does not jump to the end.
 assert.ok(!advance(0, 30000, 1, 2).done);
 assert.equal(advance(0, -50, 1, 2).pos, 0);
+// A mistake early in a long attempt: the clip starts shortly before it and runs to the end.
+const long = Array.from({ length: 300 }, (_, i) => ({ t: 100 + i / 15, b64: "x" }));   // 20 s at 15 per second
+const clip = framesBetween(long, 100 + 3 - REPLAY_LEAD_S, Infinity);
+assert.equal(clip[0].t, 101);
+assert.equal(clip[clip.length - 1].t, long[299].t);
+assert.ok(mistakeIndex(clip, { t: 103 }) >= 0);
+assert.ok(MAX_FRAMES >= KEEP_SECONDS * 15);   // the buffer can hold what it promises
 console.log("replay ok");
