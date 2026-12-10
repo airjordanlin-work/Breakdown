@@ -867,6 +867,20 @@ async def ws_endpoint(websocket: WebSocket, session_id: str):
                 session.ai_coach.hold(quiet_s)
                 await _send_text(websocket, json.dumps(demo_msg), viewers)
 
+            elif msg.get("type") == "explain_mistake":
+                # SHOW THE MISTAKE: say the one line the result card shows. The line was built
+                # from measurements when the attempt ended; nothing is composed here.
+                line = ((getattr(session, "last_summary", None) or {}).get("fix") or {}).get("say")
+                if line and not orchestrator.busy:
+                    async def _speak_mistake(text=line):
+                        async with session.speak_lock:
+                            try:
+                                await send_coach_cue(websocket, session.voice, text, mode="explain", viewers=viewers)
+                            except Exception as e:
+                                print(f"Mistake line not sent (socket closed?): {e}")
+
+                    _track(session, asyncio.create_task(_speak_mistake()))
+
             elif msg.get("type") == "chat":
                 # A typed question. Answered off the receive loop so frames keep flowing.
                 text = msg.get("text")

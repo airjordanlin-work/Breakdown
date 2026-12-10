@@ -21,6 +21,7 @@ from typing import Any, Optional, Sequence
 import numpy as np
 
 from app.dtw_engine import DTWResult
+from app.mistake_lines import direction_of
 from app.move_features import compare as compare_features
 from app.pose_estimator import PoseFrame
 
@@ -398,6 +399,11 @@ class Scorer:
                         "tier": tier_here,
                         "fix": "straighten" if actual < target else "bend",
                     }
+                    if reference is not None and kf.frame < len(reference):
+                        d = direction_of(live, np.asarray(reference[kf.frame], dtype=np.float32).reshape(33, 3),
+                                         spec.joint_triplet)
+                        if d:
+                            moment["direction"] = d
                     if frames is not None and live_idx < len(frames):
                         pf = frames[live_idx]
                         raw = getattr(pf, "raw_landmarks", None)

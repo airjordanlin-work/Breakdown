@@ -3,9 +3,9 @@ import { SPEEDS, mistakePos } from "../replayPlayback";
 import { RING, useReplayPlayer } from "../hooks/useReplayPlayer";
 
 // Lets the dancer watch their own attempt from the phone's memory: play or pause,
-// drag to any moment, pick a speed, jump to the mistake, then TRY AGAIN.
+// drag to any moment, pick a speed, jump to the mistake (the coach says what to change), then TRY AGAIN.
 // Nothing is uploaded.
-export default function ReplayOverlay({ frames, fix, onClose, onTryAgain }) {
+export default function ReplayOverlay({ frames, fix, onClose, onTryAgain, onExplain }) {
   const canvasRef = useRef(null);
   const { pos, duration, playing, speed, setSpeed, error, seek, setPlaying, togglePlay } =
     useReplayPlayer(frames, fix, canvasRef);
@@ -37,7 +37,7 @@ export default function ReplayOverlay({ frames, fix, onClose, onTryAgain }) {
       {fix && mistakeAt != null && (
         <div style={{ fontFamily: "'Anton',sans-serif", fontSize: 18, letterSpacing: "0.05em",
           color: RING, textAlign: "center" }}>
-          {`${fix.fix} ${fix.joint}`.toUpperCase()}
+          {(fix.say || `${fix.fix} ${fix.joint}`).toUpperCase()}
         </div>
       )}
 
@@ -58,7 +58,7 @@ export default function ReplayOverlay({ frames, fix, onClose, onTryAgain }) {
           </button>
         ))}
         {mistakeAt != null && (
-          <button type="button" onClick={() => { setPlaying(false); seek(mistakeAt); }} style={btn(RING)}>
+          <button type="button" onClick={() => { setPlaying(false); seek(mistakeAt); onExplain?.(); }} style={btn(RING)}>
             SHOW THE MISTAKE
           </button>
         )}

@@ -76,7 +76,8 @@ export default function Session({ sessionId, onEnd }) {
     () => (summary ? recentFrames() : []),
     [summary, recentFrames],
   );
-  const replayable = replayFrames.length > 1;
+  // Only an attempt with a located mistake gets a replay; a clean one has nothing to show.
+  const replayable = replayFrames.length > 1 && missFix?.t != null;
   const openReplay = useCallback(
     () => setReplay({ frames: replayFrames, fix: missFix ?? null }),
     [replayFrames, missFix],
@@ -521,6 +522,7 @@ export default function Session({ sessionId, onEnd }) {
             <ReplayOverlay
               frames={replay.frames}
               fix={replay.fix}
+              onExplain={() => sendJson({ type: "explain_mistake" })}
               onClose={() => setReplay(null)}
               onTryAgain={tryAgain}
             />
