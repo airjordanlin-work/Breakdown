@@ -13,6 +13,8 @@ from __future__ import annotations
 from collections import Counter
 from typing import Optional
 
+from app.mistake_lines import agreed_direction, mistake_line
+
 # Starting value, not measured. Tune with a device test.
 DEBRIEF_PAUSE_S = 2.0
 
@@ -125,11 +127,24 @@ def attempt_summary(move_name: str, reps: list[dict]) -> dict:
             checkpoint, _ = max(where.items(), key=lambda kv: (kv[1], -kv[0]))
             fix["checkpoint"] = checkpoint
             fix["of"] = of
+            # One entry per rep that missed this joint at this checkpoint, so a direction
+            # is only given when several reps show the same thing.
+            per_rep = []
+            for rep in reps:
+                hits = [m for m in rep.get("moments", [])
+                        if m.get("joint") == off["joint"] and m.get("checkpoint") == checkpoint]
+                if hits:
+                    per_rep.append(hits[-1].get("direction"))
+            direction = agreed_direction(per_rep)
+            if direction:
+                fix["direction"] = direction
             if checkpoint in latest:
                 # Where to pause a replay: when the frame was captured, and the joint's
                 # position in the (mirrored) picture, 0 to 1 from the top left.
                 m = latest[checkpoint]
                 fix.update({"t": m["t"], "x": m["x"], "y": m["y"]})
+    if fix:
+        fix["say"] = mistake_line(fix)
     return {
         "type": "rep_summary",
         "move": move_name,

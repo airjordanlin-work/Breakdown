@@ -157,3 +157,30 @@ def test_demo_falls_back_to_the_last_matched_move():
     session = make_session(None)
     session.engine.last_result = type("R", (), {"move_name": "br_01"})()
     assert session.demo()[0]["move_id"] == "br_01"
+
+
+def test_socket_explain_mistake_speaks_the_cards_line_only():
+    s = make_session("br_01")
+    s.last_summary = {"type": "rep_summary", "fix": {"joint": "left elbow", "say": "Move this arm farther out to the side."}}
+    server._sessions["sess-explain"] = s
+    try:
+        with TestClient(app).websocket_connect("/ws/sess-explain") as ws:
+            ws.receive_text()   # voice status
+            ws.send_text(json.dumps({"type": "explain_mistake"}))
+            cue = json.loads(ws.receive_text())
+            assert cue["type"] == "coach_cue" and cue["mode"] == "explain"
+            assert cue["cue"] == "Move this arm farther out to the side."
+    finally:
+        server._sessions.pop("sess-explain", None)
+
+
+def test_socket_explain_mistake_with_no_mistake_says_nothing():
+    server._sessions["sess-noexplain"] = make_session("br_01")
+    try:
+        with TestClient(app).websocket_connect("/ws/sess-noexplain") as ws:
+            ws.receive_text()
+            ws.send_text(json.dumps({"type": "explain_mistake"}))
+            ws.send_text(json.dumps({"type": "ping"}))
+            assert json.loads(ws.receive_text()) == {"type": "pong"}
+    finally:
+        server._sessions.pop("sess-noexplain", None)

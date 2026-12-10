@@ -14,7 +14,8 @@ import FreezeMeter      from "../components/FreezeMeter";
 import DemoOverlay      from "../components/DemoOverlay";
 import ResultCard       from "../components/ResultCard";
 import ReplayOverlay    from "../components/ReplayOverlay";
-import { useFrameBuffer } from "../hooks/useFrameBuffer";
+import { useFrameBuffer, REPLAY_LEAD_S } from "../hooks/useFrameBuffer";
+import { mistakeIndex } from "../replayPlayback";
 import { useMicCapture, MAX_HOLD_MS } from "../hooks/useMicCapture";
 import TalkButton       from "../components/TalkButton";
 import ChatBox          from "../components/ChatBox";
@@ -63,7 +64,7 @@ export default function Session({ sessionId, onEnd }) {
   // Result card for the attempt just finished; it clears when the next rep is scored.
   const [summary, setSummary] = useState(null);
   const frameBuf = useFrameBuffer();
-  const { recent: recentFrames, clear: clearFrames } = frameBuf;   // stable functions
+  const { recent: recentFrames, since: framesSince, clear: clearFrames } = frameBuf;   // stable functions
   const [replay, setReplay] = useState(null);   // { frames, fix } while the mistake replay is open
   const repsNow = useRef(0);
   useEffect(() => {
@@ -73,10 +74,16 @@ export default function Session({ sessionId, onEnd }) {
   // result arrives (the pictures are already there by then), not on every render.
   const missFix = summary?.fix;
   const replayFrames = useMemo(
-    () => (summary ? recentFrames() : []),
-    [summary, recentFrames],
+    () => {
+      if (!summary) return [];
+      const t = summary.fix?.t;
+      return t != null ? framesSince(t - REPLAY_LEAD_S) : recentFrames();
+    },
+    [summary, recentFrames, framesSince],
   );
-  const replayable = replayFrames.length > 1;
+  // Only an attempt with a located mistake gets a replay; a clean one has nothing to show.
+  // The mistake's own picture has to still be in memory, or there is nothing to show.
+  const replayable = replayFrames.length > 1 && mistakeIndex(replayFrames, missFix) >= 0;
   const openReplay = useCallback(
     () => setReplay({ frames: replayFrames, fix: missFix ?? null }),
     [replayFrames, missFix],
@@ -230,7 +237,7 @@ export default function Session({ sessionId, onEnd }) {
     setVoiceState("idle");   // a new socket starts with no turn running on the server
     sendRef.current?.({ type: "live_cues", on: liveCuesRef.current });
   }, []);
-  const { sendFrame, canSend, sendJson } = useWebSocket(sessionId, handleMessage, onWsOpen, playChunk, frameBuf.add);
+  const { sendFrame, canSend, sendJson } = useWebSocket(sessionId, handleMessage, onWsOpen, playChunk);
   sendRef.current = sendJson;
   const toggleLiveCues = useCallback(() => {
     const next = !liveCuesRef.current;
@@ -300,7 +307,7 @@ export default function Session({ sessionId, onEnd }) {
   // fps is now a ceiling, not a fixed rate. Backpressure in canSend() means the
   // real rate automatically matches how fast the backend can keep up.
   const { videoRef, canvasRef, startCapture, stopCapture, error: cameraError } =
-    useCamera(handleFrame, { fps: 30, maxWidth: 480, canSend });
+    useCamera(handleFrame, { fps: 30, maxWidth: 480, canSend, onReplayFrame: frameBuf.add });
 
   stopCaptureRef.current = stopCapture;
 
@@ -521,6 +528,7 @@ export default function Session({ sessionId, onEnd }) {
             <ReplayOverlay
               frames={replay.frames}
               fix={replay.fix}
+              onExplain={() => sendJson({ type: "explain_mistake" })}
               onClose={() => setReplay(null)}
               onTryAgain={tryAgain}
             />

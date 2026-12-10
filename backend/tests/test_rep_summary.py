@@ -43,7 +43,8 @@ def test_summary_counts_and_what_went_well():
     assert card["type"] == "rep_summary" and card["move"] == "Cross step"
     assert (card["reps"], card["clean_reps"], card["best_streak"]) == (2, 1, 1)
     assert card["went_well"] == ["left knee"]
-    assert card["fix"] == {"joint": "left elbow", "fix": "straighten", "times_off": 1}
+    assert card["fix"] == {"joint": "left elbow", "fix": "straighten", "times_off": 1,
+                          "say": "Straighten this arm a bit more."}
 
 
 def test_summary_names_the_checkpoint_where_the_joint_was_off_most():
@@ -58,7 +59,7 @@ def test_summary_names_the_checkpoint_where_the_joint_was_off_most():
 
 def test_feature_fix_has_no_checkpoint():
     card = attempt_summary("Cross step", [rep(("hips", "Miss", "twist"))])
-    assert card["fix"] == {"joint": "hips", "fix": "twist", "times_off": 1}
+    assert card["fix"] == {"joint": "hips", "fix": "twist", "times_off": 1, "say": "Twist your hips a bit more."}
 
 
 def test_clean_attempt_has_no_fix():

@@ -33,7 +33,7 @@ export default function ResultCard({ summary, onClose, onReplay, big = false }) 
         {fix ? (
           <>
             <div style={{ ...text, fontSize: size(26), color: "#ffc14c" }}>
-              {`${fix.fix} ${fix.joint}`.toUpperCase()}
+              {(fix.say || `${fix.fix} ${fix.joint}`).toUpperCase()}
             </div>
             {fix.checkpoint && (
               <div style={{ ...text, fontSize: size(14), color: "#aaa" }}>
