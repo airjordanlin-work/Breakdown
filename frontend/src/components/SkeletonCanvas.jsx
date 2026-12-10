@@ -73,7 +73,11 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
     }
     ctx.globalAlpha = 1;
     ctx.beginPath(); ctx.arc(hx, hy, r + 3.5, 0, Math.PI * 2); ctx.fillStyle = outline; ctx.fill();
-    ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fillStyle = dark ? "#fff" : "#fff"; ctx.fill();
+    ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    // a simple friendly face: two eyes and a smile
+    ctx.fillStyle = "#2b1055"; ctx.strokeStyle = "#2b1055";
+    for (const dx of [-0.34, 0.34]) { ctx.beginPath(); ctx.arc(hx + r * dx, hy - r * 0.12, Math.max(r * 0.12, 2), 0, Math.PI * 2); ctx.fill(); }
+    ctx.lineWidth = Math.max(r * 0.1, 2); ctx.beginPath(); ctx.arc(hx, hy + r * 0.05, r * 0.46, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
   }
   ctx.globalAlpha = 1;
   for (const i of new Set(CONNECTIONS.flat())) {

@@ -133,7 +133,9 @@
 .result { z-index: 8; }
 .demo { z-index: 8; }
 .replay { z-index: 9; }
-.result-inner { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; overflow-y: auto; justify-content: center; padding: 6px 2px 10px; }
+.result-inner { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; overflow-y: auto; justify-content: center; padding: 6px 2px 10px; }
+.result-head { padding-right: 104px; }
+.result--big .result-head { padding-right: 0; }
 .result-move { font-size: 42px; font-weight: 700; line-height: 1.1; }
 .result-stats { display: flex; gap: 12px; }
 .stat-tile {
@@ -159,7 +161,7 @@
   transform: rotate(10deg);
 }
 /* confetti: falls once over the result card */
-.confetti { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.confetti { position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--pad-top) + 140px); z-index: 1; overflow: hidden; pointer-events: none; }
 .confetti i { position: absolute; top: -24px; opacity: 0; animation: confetti-fall 1.8s ease-in 0.15s 1 both; }
 @keyframes confetti-fall {
   0% { opacity: 1; translate: 0 0; }
@@ -221,6 +223,7 @@
 }
 @media (max-height: 700px) and (min-height: 501px) {
   .result-move { font-size: 32px; }
+  .result-head { padding-right: 86px; }
   .result .bubble { font-size: 22px; }
   .result .bubble small { font-size: 14px; }
   .stat-tile b { font-size: 38px; }

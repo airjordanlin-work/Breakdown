@@ -61,7 +61,8 @@ export default function Session({ sessionId, onEnd }) {
     try { localStorage.setItem(CAPTION_SIZE_KEY, String(i)); } catch { /* private mode */ }
   };
   const [counting, setCounting] = useState(true);   // start countdown, before the first rep
-  const endCountdown = useCallback(() => setCounting(false), []);
+  const countingRef = useRef(true);
+  const endCountdown = useCallback(() => { countingRef.current = false; setCounting(false); }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [typeMode, setTypeMode] = useState(false);
   const [demo,        setDemo]        = useState(null);
@@ -303,10 +304,13 @@ export default function Session({ sessionId, onEnd }) {
   // so we no longer re-render the whole page with a base64 image every frame.
   const handleFrame = useCallback((b64) => { sendFrame(b64); }, [sendFrame]);
 
+  // No pose frames go to the server during the start countdown, so a rep made while stepping back is never scored.
+  const gatedCanSend = useCallback(() => !countingRef.current && canSend(), [canSend]);
+
   // fps is now a ceiling, not a fixed rate. Backpressure in canSend() means the
   // real rate automatically matches how fast the backend can keep up.
   const { videoRef, canvasRef, startCapture, stopCapture, error: cameraError } =
-    useCamera(handleFrame, { fps: 30, maxWidth: 480, canSend, onReplayFrame: frameBuf.add });
+    useCamera(handleFrame, { fps: 30, maxWidth: 480, canSend: gatedCanSend, onReplayFrame: frameBuf.add });
 
   stopCaptureRef.current = stopCapture;
 

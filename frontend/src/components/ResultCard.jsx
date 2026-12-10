@@ -17,8 +17,10 @@ export default function ResultCard({ summary, onClose, onReplay, big = false }) 
       {allClean && !big && <Confetti />}
       {allClean && <div className="sticker">All{" "}<br />clean!</div>}
       <div className="result-inner">
-        <Wordmark size={big ? 40 : 28} />
-        <h2 className="result-move">{sentence(String(move || ""))}</h2>
+        <div className="result-head">
+          <Wordmark size={big ? 40 : 28} />
+          <h2 className="result-move">{sentence(String(move || ""))}</h2>
+        </div>
 
         <div className="result-stats">
           <div className="stat-tile"><b>{clean} of {reps}</b><span>clean</span></div>
@@ -33,7 +35,7 @@ export default function ResultCard({ summary, onClose, onReplay, big = false }) 
         )}
 
         <div className="bubble yellow result-fix">
-          <small>Fix this</small>
+          <small>{fix ? "Fix this" : "Nailed it"}</small>
           {fix ? (
             <>
               {sentence(fix.say || `${fix.fix} ${fix.joint}`)}

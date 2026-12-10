@@ -35,6 +35,18 @@ async function startSession(page) {
   await expect(page.getByRole("button", { name: "Show me the move slowly" })).toBeVisible();
 }
 
+test("no pose frames are sent during the countdown", async ({ page }) => {
+  let frames = 0;
+  await page.routeWebSocket(/\/api\/ws\/[^/]+$/, (ws) => {
+    ws.onMessage((raw) => { if (typeof raw === "string" && JSON.parse(raw).type === "frame") frames += 1; });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /start practice/i }).click();
+  await expect(page.getByRole("dialog", { name: "Get ready" })).toBeVisible();
+  await page.waitForTimeout(2500);
+  expect(frames).toBe(0);
+});
+
 test("a start countdown shows first and ends by itself", async ({ page }) => {
   await fakeCoach(page);
   await page.goto("/");
