@@ -1,4 +1,11 @@
 import { useRef, useEffect } from "react";
+if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    r = Math.min(r || 0, w / 2, h / 2);
+    this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+  };
+}
 
 const CONNECTIONS = [
   [11,12],[11,13],[13,15],[12,14],[14,16],
@@ -86,20 +93,33 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
     limb(el, wr, u * 0.75, u * 0.55);
     if (has(wr)) shape((e) => { ctx.beginPath(); ctx.arc(P(wr)[0], P(wr)[1], u * 0.62 + e, 0, Math.PI * 2); }, "#fff", alpha(wr));   // hand
   }
-  if (has(11, 12, 23, 24)) {
+  if (has(11, 12, 23, 24)) {   // a shaped torso: rounded shoulders, a waist, a flare to the hips
     const [ls, rs, rh, lh] = [11, 12, 24, 23].map(P);
-    const inset = 0.16, mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-    const hl = mix(lh, rh, inset), hr = mix(lh, rh, 1 - inset);   // a narrower waist
-    const body = (e) => {
-      ctx.beginPath(); ctx.moveTo(...ls); ctx.lineTo(...rs); ctx.lineTo(...hr); ctx.lineTo(...hl); ctx.closePath();
-      ctx.lineWidth = u * 0.9 + e * 2; ctx.strokeStyle = e ? outline : torsoFill; ctx.stroke();
+    const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    const cx = (ls[0] + rs[0] + lh[0] + rh[0]) / 4;
+    const waist = (p, q) => { const m = mix(p, q, 0.55); return [m[0] + (cx - m[0]) * 0.14, m[1]]; };
+    const wl = waist(ls, lh), wr = waist(rs, rh);
+    const lift = u * 0.5;
+    const body = () => {
+      ctx.beginPath(); ctx.moveTo(...ls);
+      const top = mix(ls, rs, 0.5);
+      ctx.quadraticCurveTo(top[0], top[1] - lift, rs[0], rs[1]);          // shoulder line, a little arched
+      ctx.quadraticCurveTo(...mix(rs, wr, 0.5).map((v, i) => v + (i ? 0 : u * 0.35 * Math.sign(rs[0] - cx))), ...wr);
+      ctx.quadraticCurveTo(...mix(wr, rh, 0.5).map((v, i) => v + (i ? 0 : u * 0.3 * Math.sign(rs[0] - cx))), ...rh);
+      const bot = mix(lh, rh, 0.5);
+      ctx.quadraticCurveTo(bot[0], bot[1] + lift * 0.8, lh[0], lh[1]);     // hips, rounded underneath
+      ctx.quadraticCurveTo(...mix(lh, wl, 0.5).map((v, i) => v + (i ? 0 : u * 0.3 * Math.sign(ls[0] - cx))), ...wl);
+      ctx.quadraticCurveTo(...mix(wl, ls, 0.5).map((v, i) => v + (i ? 0 : u * 0.35 * Math.sign(ls[0] - cx))), ...ls);
+      ctx.closePath();
     };
     ctx.globalAlpha = alpha(11, 12, 23, 24);
-    body(edge); body(0); ctx.fillStyle = torsoFill; ctx.fill();
+    body(); ctx.lineWidth = u * 0.7 + edge * 2; ctx.strokeStyle = outline; ctx.stroke();
+    body(); ctx.lineWidth = u * 0.7; ctx.strokeStyle = torsoFill; ctx.stroke();
+    body(); ctx.fillStyle = torsoFill; ctx.fill();
   }
   if (has(0) && vis(0) > 0.3) {
     const [hx, hy] = P(0);
-    const r = Math.max(u * 1.35, 14);
+    const r = Math.max(u * 1.25, 14);
     if (has(11, 12)) {   // neck
       const nx = (P(11)[0] + P(12)[0]) / 2, ny = (P(11)[1] + P(12)[1]) / 2;
       ctx.globalAlpha = 1; shape((e) => capsule(ctx, [nx, ny], [hx, hy], u * 0.55 + e, u * 0.5 + e), limbFill, 1);
@@ -162,52 +182,104 @@ function drawGhost(ctx, W, H, ghostBones, anchor, aligned) {
   ctx.strokeStyle=`${color}${alpha})`; ctx.lineWidth=2; ctx.stroke();
 }
 
+// stage: { top, bottom } in px. When given (the phone), the figure is drawn inside a white stage card
+// between the top bar and the bottom buttons, so nothing covers its legs, with the move name as a big
+// graffiti tag behind it. Without it (the second screen) the figure fills the canvas as before.
+function drawStage(ctx, W, H, top, bottom, title) {
+  const x = 16, y = top, w = W - 32, h = H - top - bottom, r = 28;
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  ctx.fillStyle = "rgba(255,255,255,0.62)"; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.restore();
+  if (title) {
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.clip();
+    ctx.translate(x + w / 2, y + h * 0.5); ctx.rotate(-0.12);
+    const words = title.toUpperCase().split(/\s+/).slice(0, 3);
+    const size = Math.min(h * 0.2, ...words.map((t) => (w * 0.9) / Math.max(t.length * 0.62, 1)));
+    ctx.font = `800 ${size}px Baloo, Fredoka, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineJoin = "round"; ctx.lineWidth = Math.max(size * 0.05, 2);
+    words.forEach((t, i) => {
+      const ty = (i - (words.length - 1) / 2) * size * 0.95;
+      ctx.strokeStyle = "rgba(43,16,85,0.12)"; ctx.strokeText(t, 0, ty);
+      ctx.fillStyle = "rgba(255,210,63,0.55)"; ctx.fillText(t, 0, ty);
+    });
+    ctx.restore();
+  }
+}
+
 export default function SkeletonCanvas({
   landmarks, visibility, ghostBones, ghostAnchor,
-  aligned, mirror=false, clear=false, dark=false,
+  aligned, mirror=false, clear=false, dark=false, stage=null, title="",
 }) {
   const canvasRef    = useRef(null);
   const containerRef = useRef(null);
+  const insetRef     = useRef(stage ? stage.top : 0);   // eases toward stage.top when a caption comes and goes
+  const drawRef      = useRef(null);
 
-  // resize canvas to match container
+  drawRef.current = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    if (!W || !H) return;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (clear) ctx.clearRect(0, 0, W, H);   // a camera picture sits underneath
+    else drawBackground(ctx, W, H, dark);
+
+    ctx.save();
+    let fw = W, fh = H;
+    if (stage) {
+      const top = insetRef.current, bottom = stage.bottom;
+      drawStage(ctx, W, H, top, bottom, title);
+      const sw = W - 32, sh = H - top - bottom, k = Math.min(sw / W, sh / H);
+      ctx.beginPath(); ctx.roundRect(16, top, sw, sh, 28); ctx.clip();
+      ctx.translate(16 + (sw - W * k) / 2, top + (sh - H * k) / 2); ctx.scale(k, k);
+    }
+    if (landmarks && landmarks.length > 0) {
+      // Mirror view (second screen): flip the body but never the text.
+      ctx.save();
+      if (mirror) { ctx.translate(fw, 0); ctx.scale(-1, 1); }
+      drawGhost(ctx, fw, fh, ghostBones, ghostAnchor, aligned);
+      drawSkeleton(ctx, fw, fh, landmarks, visibility || [], dark);
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+
+  // keep the canvas sharp on retina screens and redraw when the box changes size
   useEffect(() => {
-    const canvas    = canvasRef.current;
     const container = containerRef.current;
-    if (!canvas || !container) return;
-    const ro = new ResizeObserver(() => {
-      canvas.width  = container.clientWidth;
-      canvas.height = container.clientHeight;
-    });
+    if (!container) return;
+    const ro = new ResizeObserver(() => drawRef.current?.());
     ro.observe(container);
-    canvas.width  = container.clientWidth;
-    canvas.height = container.clientHeight;
     return () => ro.disconnect();
   }, []);
 
+  useEffect(() => { drawRef.current?.(); },
+    [landmarks, visibility, ghostBones, ghostAnchor, aligned, mirror, clear, dark, stage?.bottom, title]);
+
+  // ease the stage top when a caption appears or goes away (instant for reduced motion)
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    const W = canvas.width, H = canvas.height;
-    if (!W || !H) return;
-
-    if (clear) {
-      ctx.clearRect(0,0,W,H);   // a camera picture sits underneath
-    } else {
-      drawBackground(ctx, W, H, dark);
-    }
-
-    const hasBody = landmarks && landmarks.length > 0;
-    if (hasBody) {
-      // Mirror view (second screen): flip the body but never the text.
-      ctx.save();
-      if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
-      drawGhost(ctx, W, H, ghostBones, ghostAnchor, aligned);
-      drawSkeleton(ctx, W, H, landmarks, visibility||[], dark);
-      ctx.restore();
-    }
-
-  }, [landmarks, visibility, ghostBones, ghostAnchor, aligned, mirror, clear, dark]);
+    if (!stage) return;
+    const target = stage.top;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    let raf;
+    const step = () => {
+      const d = target - insetRef.current;
+      if (reduce || Math.abs(d) < 0.5) { insetRef.current = target; drawRef.current?.(); return; }
+      insetRef.current += d * 0.28; drawRef.current?.();
+      raf = requestAnimationFrame(step);
+    };
+    step();
+    return () => cancelAnimationFrame(raf);
+  }, [stage?.top]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div ref={containerRef} style={{ width:"100%", height:"100%", position:"relative" }}>

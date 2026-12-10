@@ -347,6 +347,8 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
             ghostBones={ghostBones}
             ghostAnchor={ghostAnchor}
             aligned={aligned}
+            stage={{ top: 76 + (coachCue ? 120 : 0), bottom: 158 }}
+            title={displayName}
           />
         )}
       </div>
@@ -380,6 +382,7 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
 
       {/* ── notes under the bar: always solid bubbles ── */}
       <div className="sess-stack">
+      <CoachCue cue={coachCue} size={CAPTION_SIZES[capSize]} />
       <div className="sess-notes">
         {!soundOn && (
           <button type="button" className="quiet-pill tappable" onClick={() => unlockSound().catch(() => {})}>
@@ -420,7 +423,6 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
         )}
         {wsReady && !framing.ready && <FramingGuide problem={cameraError || framing.problem} />}
       </div>
-      <CoachCue cue={coachCue} size={CAPTION_SIZES[capSize]} />
       </div>
 
       {/* ── Show me | mic | Done, side by side ── */}
