@@ -27,64 +27,95 @@ function drawBackground(ctx, W, H, dark) {
   }
 }
 
-// A chunky figure instead of a stick drawing: round limbs, a torso and a head, in brand colors,
-// with small joint dots on top (green, yellow or pink by how well the joint was seen) so the pose
-// is still easy to judge. Limb thickness follows how wide the shoulders appear.
+// The mannequin: tapered limbs, hands, feet, a torso with a waist and a friendly head, in brand
+// colors with a soft ink outline. Small joint dots (green, yellow or pink by how well the joint was
+// seen) stay on top so the pose is still easy to judge. Thickness follows the shoulder width.
+function capsule(ctx, a, b, r1, r2) {   // a limb that tapers from radius r1 at a to r2 at b
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  ctx.beginPath();
+  ctx.moveTo(a[0] + nx * r1, a[1] + ny * r1); ctx.lineTo(b[0] + nx * r2, b[1] + ny * r2);
+  ctx.arc(b[0], b[1], r2, Math.atan2(ny, nx), Math.atan2(-ny, -nx), true);
+  ctx.lineTo(a[0] - nx * r1, a[1] - ny * r1);
+  ctx.arc(a[0], a[1], r1, Math.atan2(-ny, -nx), Math.atan2(ny, nx), true);
+  ctx.closePath();
+}
+
 function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
   if (!landmarks || landmarks.length === 0) return;
   const P = (i) => [landmarks[i][0] * W, landmarks[i][1] * H];
   const has = (...ids) => ids.every((i) => i < landmarks.length);
   const vis = (i) => visibility[i] || 0;
+  const alpha = (...ids) => Math.min(...ids.map((i) => LINE_ALPHA(vis(i), vis(i))));
   const outline = dark ? "#060608" : INK;
   const limbFill = dark ? "#ffffff" : PINK;
   const torsoFill = dark ? "#d8d8d8" : MID;
   const shoulder = has(11, 12) ? Math.hypot(P(11)[0] - P(12)[0], P(11)[1] - P(12)[1]) : W * 0.2;
-  const w = Math.min(Math.max(shoulder * 0.3, 12), 44);
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const u = Math.min(Math.max(shoulder * 0.19, 7), 26);   // base radius of a limb
+  const edge = 3.5;
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
 
-  const stroke = (pts, width, color, alpha) => {
-    ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width;
-    ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+  // draw one shape twice: a slightly bigger ink one under, the colored one on top
+  const shape = (build, fill, a) => {
+    ctx.globalAlpha = a;
+    build(edge); ctx.fillStyle = outline; ctx.fill();
+    build(0); ctx.fillStyle = fill; ctx.fill();
   };
-  const limb = (ids) => {
-    if (!has(...ids)) return;
-    const pts = ids.map(P);
-    const a = Math.min(...ids.map((i) => LINE_ALPHA(vis(i), vis(i))));
-    stroke(pts, w + 7, outline, a);
-    stroke(pts, w, limbFill, a);
+  const limb = (i, j, r1, r2, fill = limbFill) => {
+    if (!has(i, j)) return;
+    shape((e) => capsule(ctx, P(i), P(j), r1 + e, r2 + e), fill, alpha(i, j));
   };
-  // legs and arms first, torso over them, head on top
-  limb([23, 25, 27]); limb([24, 26, 28]);
-  limb([11, 13, 15]); limb([12, 14, 16]);
+
+  // floor shadow under the feet: grounds the figure
+  if (!dark && has(27, 28)) {
+    const fy = Math.max(P(27)[1], P(28)[1]) + u * 0.8, fx = (P(27)[0] + P(28)[0]) / 2;
+    const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, shoulder * 1.4);
+    g.addColorStop(0, "rgba(43,16,85,0.18)"); g.addColorStop(1, "rgba(43,16,85,0)");
+    ctx.save(); ctx.translate(0, fy); ctx.scale(1, 0.18); ctx.translate(0, -fy);
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(fx - shoulder * 1.5, fy - shoulder * 1.5, shoulder * 3, shoulder * 3); ctx.restore();
+  }
+
+  // legs (thigh, shin, foot), then arms (upper arm, forearm, hand), torso over the tops, head last
+  for (const [hip, knee, ankle, toe] of [[23, 25, 27, 31], [24, 26, 28, 32]]) {
+    limb(hip, knee, u * 1.15, u * 0.9);
+    limb(knee, ankle, u * 0.9, u * 0.62);
+    if (has(ankle, toe)) limb(ankle, toe, u * 0.62, u * 0.5, outline === INK ? INK : "#fff");   // foot
+  }
+  for (const [sh, el, wr] of [[11, 13, 15], [12, 14, 16]]) {
+    limb(sh, el, u * 0.95, u * 0.75);
+    limb(el, wr, u * 0.75, u * 0.55);
+    if (has(wr)) shape((e) => { ctx.beginPath(); ctx.arc(P(wr)[0], P(wr)[1], u * 0.62 + e, 0, Math.PI * 2); }, "#fff", alpha(wr));   // hand
+  }
   if (has(11, 12, 23, 24)) {
-    const t = [11, 12, 24, 23].map(P);
-    const a = Math.min(...[11, 12, 23, 24].map((i) => LINE_ALPHA(vis(i), vis(i))));
-    ctx.globalAlpha = a; ctx.beginPath(); t.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
-    ctx.lineWidth = w * 0.9 + 7; ctx.strokeStyle = outline; ctx.stroke();
-    ctx.lineWidth = w * 0.9; ctx.strokeStyle = torsoFill; ctx.stroke(); ctx.fillStyle = torsoFill; ctx.fill();
+    const [ls, rs, rh, lh] = [11, 12, 24, 23].map(P);
+    const inset = 0.16, mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    const hl = mix(lh, rh, inset), hr = mix(lh, rh, 1 - inset);   // a narrower waist
+    const body = (e) => {
+      ctx.beginPath(); ctx.moveTo(...ls); ctx.lineTo(...rs); ctx.lineTo(...hr); ctx.lineTo(...hl); ctx.closePath();
+      ctx.lineWidth = u * 0.9 + e * 2; ctx.strokeStyle = e ? outline : torsoFill; ctx.stroke();
+    };
+    ctx.globalAlpha = alpha(11, 12, 23, 24);
+    body(edge); body(0); ctx.fillStyle = torsoFill; ctx.fill();
   }
   if (has(0) && vis(0) > 0.3) {
     const [hx, hy] = P(0);
-    const r = Math.max(w * 0.95, 14);
-    if (has(11, 12)) {   // neck, so the head is joined to the shoulders
+    const r = Math.max(u * 1.35, 14);
+    if (has(11, 12)) {   // neck
       const nx = (P(11)[0] + P(12)[0]) / 2, ny = (P(11)[1] + P(12)[1]) / 2;
-      stroke([[nx, ny], [hx, hy]], w * 0.6 + 7, outline, 1);
-      stroke([[nx, ny], [hx, hy]], w * 0.6, limbFill, 1);
+      ctx.globalAlpha = 1; shape((e) => capsule(ctx, [nx, ny], [hx, hy], u * 0.55 + e, u * 0.5 + e), limbFill, 1);
     }
     ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(hx, hy, r + 3.5, 0, Math.PI * 2); ctx.fillStyle = outline; ctx.fill();
-    ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
-    // a simple friendly face: two eyes and a smile
-    ctx.fillStyle = "#2b1055"; ctx.strokeStyle = "#2b1055";
+    shape((e) => { ctx.beginPath(); ctx.arc(hx, hy, r + e, 0, Math.PI * 2); }, "#fff", 1);
+    ctx.fillStyle = INK; ctx.strokeStyle = INK;   // eyes and a smile
     for (const dx of [-0.34, 0.34]) { ctx.beginPath(); ctx.arc(hx + r * dx, hy - r * 0.12, Math.max(r * 0.12, 2), 0, Math.PI * 2); ctx.fill(); }
     ctx.lineWidth = Math.max(r * 0.1, 2); ctx.beginPath(); ctx.arc(hx, hy + r * 0.05, r * 0.46, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  for (const i of new Set(CONNECTIONS.flat())) {
-    if (i >= landmarks.length) continue;
+  for (const i of new Set(CONNECTIONS.flat())) {   // joint dots, small and quiet
+    if (i >= landmarks.length || [11, 12, 23, 24].includes(i)) continue;
     const [x, y] = P(i);
-    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fillStyle = outline; ctx.fill();
-    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fillStyle = JOINT_COLOR(vis(i)); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.fillStyle = outline; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fillStyle = JOINT_COLOR(vis(i)); ctx.fill();
   }
 }
 

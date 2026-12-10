@@ -58,7 +58,7 @@ export default function Tutorial({ onDone }) {
   return (
     <div className="tutorial" role="dialog" aria-label="How it works">
       <button type="button" className="pill tutorial-skip" onClick={finish}>Skip</button>
-      <div className="tutorial-body">
+      <div className="tutorial-body" key={i}>
         <div className="tutorial-art">{step.art}</div>
         <div className="tutorial-count">Step {i + 1} of {STEPS.length}</div>
         <h2>{step.title}</h2>

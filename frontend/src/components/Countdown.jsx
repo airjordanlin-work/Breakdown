@@ -26,7 +26,7 @@ export default function Countdown({ onDone, from = COUNTDOWN_FROM, speak = true 
   return (
     <div className="countdown" role="dialog" aria-label="Get ready" onClick={onDone}>
       <div className="bubble yellow countdown-hint"><small>Get ready</small>Step back so the phone can see all of you</div>
-      <div className="countdown-num" aria-live="assertive">{n > 0 ? n : "Go!"}</div>
+      <div className="countdown-num" key={n} aria-live="assertive">{n > 0 ? n : "Go!"}</div>
       <div className="countdown-skip">Tap to skip</div>
     </div>
   );

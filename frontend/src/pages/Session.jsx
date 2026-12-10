@@ -382,18 +382,20 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
       <div className="sess-stack">
       <div className="sess-notes">
         {!soundOn && (
-          <button type="button" className="bubble yellow note-btn" onClick={() => unlockSound().catch(() => {})}>
+          <button type="button" className="quiet-pill tappable" onClick={() => unlockSound().catch(() => {})}>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" /><path d="M17 9a4 4 0 0 1 0 6" /></svg>
             Tap for sound
           </button>
         )}
         {audioNote && (
-          <div className="bubble yellow">
-            {audioNote.last ? "No sound for that last tip." : "Coach voice is off for now."}
+          <div className="quiet-pill" role="status">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" /><path d="M17 9l5 6M22 9l-5 6" /></svg>
+            {audioNote.last ? "No sound for that last tip" : "Coach voice is off for now"}
             {debugMode && audioNote.why && <small className="why">{audioNote.why}</small>}
           </div>
         )}
         {framing.ready && guidance && !aligned && <div className="bubble"><small>Tip</small>{guidance}</div>}
-        {micNote && <div className="bubble yellow">{micNote}</div>}
+        {micNote && <div className="quiet-pill" role="status">{micNote}</div>}
         {heard && <div className="bubble"><small>You said</small>{heard}</div>}
         <FreezeMeter live={freezeLive} result={freezeDone} />
         {scoreResult && <KeyframeFlash result={scoreResult} onDone={() => setScoreResult(null)} />}

@@ -14,6 +14,9 @@
   --pink-dark: #b3175a;
   --pink-btn: #d91460;   /* pink for filled buttons: white text on it passes 4.5:1 */
   --pink-text: #c2185b;  /* pink for small labels on white */
+  /* one type scale and one spacing scale for every screen */
+  --t-xs: 14px; --t-sm: 16px; --t-md: 18px; --t-lg: 22px; --t-xl: 28px; --t-2xl: 36px;
+  --s-1: 8px; --s-2: 12px; --s-3: 16px; --s-4: 24px;
   --r-card: 26px;
   --r-pill: 999px;
   --line: 3px;           /* every outline */
@@ -121,3 +124,18 @@ button.pill:active, .round:active, .picker button:active, .stage-controls button
   .confetti { display: none; }
   * { transition: none !important; animation: none !important; }
 }
+
+/* A quiet note: small, calm, never red or yellow. For things that are not errors. */
+.quiet-pill {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; flex-wrap: wrap;
+  min-height: 32px; padding: 4px 12px; border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.82); color: var(--soft); border: 2px solid rgba(43, 16, 85, 0.25);
+  font-family: var(--font); font-weight: 600; font-size: var(--t-xs); line-height: 1.2;
+}
+.quiet-pill.tappable { min-height: 44px; cursor: pointer; }
+.quiet-pill .why { flex-basis: 100%; font-weight: 400; margin: 0; text-transform: none; letter-spacing: 0; color: var(--ink); opacity: 0.8; }
+
+/* small motion on key moments, all under 300 ms */
+@keyframes tick-pop { from { transform: scale(1.35); opacity: 0.2; } to { transform: scale(1); opacity: 1; } }
+@keyframes sticker-pop { 0% { transform: scale(0) rotate(-20deg); } 70% { transform: scale(1.15) rotate(14deg); } 100% { transform: scale(1) rotate(10deg); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }

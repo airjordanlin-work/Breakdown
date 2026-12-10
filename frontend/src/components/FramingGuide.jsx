@@ -5,8 +5,13 @@ export default function FramingGuide({ problem }) {
     <div className="framing-guide" role="status" aria-live="polite">
       <div className="framing-outline" aria-hidden="true">
         <svg viewBox="0 0 100 200" preserveAspectRatio="xMidYMid meet">
-          <circle cx="50" cy="22" r="12" />
-          <path d="M50 34 V110 M50 48 L22 92 M50 48 L78 92 M50 110 L30 186 M50 110 L70 186" />
+          <g fill="#ffd23f" fillOpacity="0.75">
+            <circle cx="50" cy="26" r="13" />
+            <path d="M30 50 Q50 44 70 50 L65 112 Q50 118 35 112 Z" />
+            <g stroke="#ffd23f" strokeOpacity="0.75" strokeWidth="11" strokeLinecap="round" fill="none">
+              <path d="M30 54 L16 96 M70 54 L84 96 M42 112 L38 178 M58 112 L62 178" />
+            </g>
+          </g>
         </svg>
       </div>
       <div className="bubble framing-text">
