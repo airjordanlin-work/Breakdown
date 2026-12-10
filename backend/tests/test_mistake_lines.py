@@ -80,7 +80,7 @@ def test_scorer_attaches_a_direction_to_a_real_miss():
     move = next(m for m in load_reference_library(REF_DIR) if m.name == "br_01")
     window = [f.copy() for f in move.sequence.reshape(-1, 33, 3)]
     for f in window:
-        f[15] = f[11]   # fold the left wrist onto the shoulder
+        f[15] = f[11]   # fold the model-left wrist (spoken "right") onto the shoulder
     result = Scorer(REF_DIR).score_rep(compare_to_move(move.sequence, move), window)
-    left = [m for m in result.moments if m["joint"] == "left elbow" and "direction" in m]
+    left = [m for m in result.moments if m["joint"] == "right elbow" and "direction" in m]
     assert left and all(m["direction"]["sense"] in ("out", "in", "up", "down") for m in left)

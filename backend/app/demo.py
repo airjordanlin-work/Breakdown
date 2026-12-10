@@ -23,10 +23,13 @@ DEMO_LOOPS = 2      # times the clip plays before the coach starts talking again
 _HIGHLIGHT_LANDMARKS = {
     "hips":        [L_HIP, R_HIP],
     "leg":         [L_HIP, R_HIP, L_KN, R_KN, L_AN, R_AN],
-    "left elbow":  [L_EL],
-    "right elbow": [R_EL],
-    "left knee":   [L_KN],
-    "right knee":  [R_KN],
+    # Names are the spoken ones (the dancer's own side). The scorer's measured
+    # model-left joint (landmark 13, 25) is spoken as "right", and the preview
+    # figure draws it on the screen's right, where a mirror shows the right arm.
+    "right elbow": [L_EL],
+    "left elbow":  [R_EL],
+    "right knee":  [L_KN],
+    "left knee":   [R_KN],
 }
 
 _WATCH = {

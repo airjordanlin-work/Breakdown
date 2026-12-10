@@ -44,4 +44,5 @@
 .viewer-camera {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: fill; pointer-events: none;
+  transform: scaleX(-1);   /* a dance mirror, like the phone view */
 }

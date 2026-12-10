@@ -287,10 +287,10 @@ def test_bent_elbows_are_flagged_with_a_direction():
     dtw = compare_to_move(move.sequence, move)
     scorer = Scorer(REF_DIR)
     result = scorer.score_rep(dtw, window)
-    left = next(r for r in result.results if r.joint_name == "left_elbow")
+    left = next(r for r in result.results if r.joint_name == "right_elbow")
     assert left.tier == MISS
     assert left.actual_angle < left.target_angle
-    assert scorer.stats().focus_joint == "left_elbow"
+    assert scorer.stats().focus_joint == "right_elbow"
     assert scorer.stats().focus_fix == "straighten"
 
 
