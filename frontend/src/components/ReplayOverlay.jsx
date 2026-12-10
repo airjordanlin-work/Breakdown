@@ -1,97 +1,81 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
+import { SPEEDS, mistakePos } from "../replayPlayback";
+import { RING, useReplayPlayer } from "../hooks/useReplayPlayer";
 
-// Plays the frames around a missed moment from the phone's own memory, slowly,
-// stops on the miss and circles the joint. The pictures are mirrored like the
-// live view, and the backend's x is already in that mirrored picture.
-export const REPLAY_SPEED = 0.5;
-export const RING = "#ff2d2d";
-
-// The frame closest to time t, or null if none is within `within` seconds.
-export function nearestFrame(frames, t, within = 0.3) {
-  let best = null;
-  for (const f of frames) {
-    if (best === null || Math.abs(f.t - t) < Math.abs(best.t - t)) best = f;
-  }
-  return best && Math.abs(best.t - t) <= within ? best : null;
-}
-
-export default function ReplayOverlay({ frames, fix, onClose }) {
+// Lets the dancer watch their own attempt from the phone's memory: play or pause,
+// drag to any moment, pick a speed, jump to the mistake, then TRY AGAIN.
+// Nothing is uploaded.
+export default function ReplayOverlay({ frames, fix, onClose, onTryAgain }) {
   const canvasRef = useRef(null);
-  const [paused, setPaused] = useState(false);
-  const [run, setRun] = useState(0);   // bump to play again
-
-  useEffect(() => {
-    const target = nearestFrame(frames, fix.t);
-    if (!target) return undefined;
-    const clip = frames.filter((f) => f.t <= target.t);
-    const images = clip.map((f) => {
-      const img = new Image();
-      img.src = `data:image/jpeg;base64,${f.b64}`;
-      return img;
-    });
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    let raf = 0;
-    let stopped = false;
-    setPaused(false);
-
-    const draw = (i, ring) => {
-      const img = images[i];
-      if (!img.complete || !img.naturalWidth) return;
-      if (canvas.width !== img.naturalWidth) { canvas.width = img.naturalWidth; canvas.height = img.naturalHeight; }
-      ctx.save();
-      ctx.scale(-1, 1);
-      ctx.drawImage(img, -canvas.width, 0, canvas.width, canvas.height);
-      ctx.restore();
-      if (ring) {
-        ctx.beginPath();
-        ctx.arc(fix.x * canvas.width, fix.y * canvas.height, canvas.width * 0.07, 0, Math.PI * 2);
-        ctx.lineWidth = Math.max(3, canvas.width * 0.012);
-        ctx.strokeStyle = RING;
-        ctx.stroke();
-      }
-    };
-
-    const start = performance.now();
-    const t0 = clip[0].t;
-    const tick = () => {
-      if (stopped) return;
-      const elapsed = ((performance.now() - start) / 1000) * REPLAY_SPEED;
-      let i = 0;
-      while (i + 1 < clip.length && clip[i + 1].t - t0 <= elapsed) i += 1;
-      const last = i === clip.length - 1;
-      draw(i, last);
-      if (last) { setPaused(true); return; }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { stopped = true; cancelAnimationFrame(raf); };
-  }, [frames, fix, run]);
+  const { pos, duration, playing, speed, setSpeed, error, seek, setPlaying, togglePlay } =
+    useReplayPlayer(frames, fix, canvasRef);
+  const mistakeAt = mistakePos(frames, fix);
+  const atEnd = pos >= duration && !playing;
 
   return (
-    <div role="dialog" aria-label="Replay of the mistake" style={{
+    <div role="dialog" aria-label="Watch your attempt" style={{
       position: "absolute", inset: 0, zIndex: 6, background: "rgba(6,6,8,0.96)",
       display: "flex", flexDirection: "column", padding: 12, gap: 8,
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center",
         fontSize: 11, letterSpacing: "0.2em", color: "#ffc14c" }}>
-        <span>REPLAY · HALF SPEED · {paused ? "PAUSED AT THE MISTAKE" : "PLAYING"}</span>
-        <span style={{ display: "flex", gap: 8 }}>
-          <button type="button" onClick={() => setRun((n) => n + 1)} style={btn("#ffc14c")}>AGAIN</button>
-          <button type="button" onClick={onClose} style={btn("#aaa")}>CLOSE</button>
-        </span>
+        <span>WATCH YOURSELF</span>
+        <button type="button" onClick={onClose} style={btn("#aaa")}>CLOSE</button>
       </div>
-      <canvas ref={canvasRef} style={{ flex: 1, minHeight: 0, width: "100%", objectFit: "contain" }} />
-      <div style={{ fontFamily: "'Anton',sans-serif", fontSize: 20, letterSpacing: "0.05em",
-        color: RING, textAlign: "center" }}>
-        {`${fix.fix} ${fix.joint}`.toUpperCase()}
+
+      <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex" }}>
+        <canvas ref={canvasRef} style={{ flex: 1, minHeight: 0, width: "100%", objectFit: "contain" }} />
+        {error && (
+          <div role="alert" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center",
+            justifyContent: "center", textAlign: "center", padding: 16, color: "#ffc14c",
+            fontFamily: "'Anton',sans-serif", letterSpacing: "0.05em" }}>
+            {error}
+          </div>
+        )}
       </div>
+
+      {fix && mistakeAt != null && (
+        <div style={{ fontFamily: "'Anton',sans-serif", fontSize: 18, letterSpacing: "0.05em",
+          color: RING, textAlign: "center" }}>
+          {`${fix.fix} ${fix.joint}`.toUpperCase()}
+        </div>
+      )}
+
+      <input type="range" aria-label="Move through your attempt" min={0} max={duration || 1} disabled={duration === 0}
+        step={0.01} value={pos} onChange={(e) => { setPlaying(false); seek(Number(e.target.value)); }}
+        style={{ width: "100%", height: 32 }} />
+
+      <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+        <button type="button" onClick={togglePlay} style={{ ...btn("#4cff4c"), minWidth: 96 }}>
+          {playing ? "PAUSE" : atEnd ? "PLAY AGAIN" : "PLAY"}
+        </button>
+        {SPEEDS.map((s) => (
+          <button key={s.label} type="button" aria-pressed={speed === s.value}
+            onClick={() => setSpeed(s.value)}
+            style={{ ...btn(speed === s.value ? "#ffc14c" : "#777"),
+              background: speed === s.value ? "rgba(255,193,76,0.15)" : "transparent" }}>
+            {s.label}
+          </button>
+        ))}
+        {mistakeAt != null && (
+          <button type="button" onClick={() => { setPlaying(false); seek(mistakeAt); }} style={btn(RING)}>
+            SHOW THE MISTAKE
+          </button>
+        )}
+      </div>
+
+      {onTryAgain && (
+        <button type="button" onClick={onTryAgain}
+          style={{ ...btn("#4cff4c"), fontSize: 16, padding: "12px 0", width: "100%" }}>
+          TRY AGAIN
+        </button>
+      )}
     </div>
   );
 }
 
 const btn = (color) => ({
   background: "transparent", border: `1px solid ${color}`, color,
-  padding: "4px 12px", fontFamily: "'Anton',sans-serif",
-  fontSize: 10, letterSpacing: "0.15em", cursor: "pointer",
+  padding: "10px 14px", fontFamily: "'Anton',sans-serif",
+  fontSize: 12, letterSpacing: "0.15em", cursor: "pointer", minHeight: 44,
 });

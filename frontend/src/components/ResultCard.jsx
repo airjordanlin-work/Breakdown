@@ -52,7 +52,7 @@ export default function ResultCard({ summary, onClose, onReplay, big = false }) 
           border: "1px solid #ffc14c", color: "#ffc14c", padding: "8px 22px",
           fontFamily: "'Anton',sans-serif", fontSize: 12, letterSpacing: "0.15em", cursor: "pointer",
         }}>
-          REPLAY THE MISTAKE
+          WATCH YOURSELF
         </button>
       )}
 
@@ -62,7 +62,7 @@ export default function ResultCard({ summary, onClose, onReplay, big = false }) 
           border: "1px solid #4cff4c", color: "#4cff4c", padding: "8px 22px",
           fontFamily: "'Anton',sans-serif", fontSize: 12, letterSpacing: "0.15em", cursor: "pointer",
         }}>
-          GO AGAIN
+          TRY AGAIN
         </button>
       )}
     </div>

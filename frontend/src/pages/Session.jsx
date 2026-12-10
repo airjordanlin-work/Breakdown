@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { useCamera }    from "../hooks/useCamera";
 import { useCoachAudio } from "../hooks/useCoachAudio";
@@ -19,8 +19,6 @@ import { useMicCapture, MAX_HOLD_MS } from "../hooks/useMicCapture";
 import TalkButton       from "../components/TalkButton";
 import ChatBox          from "../components/ChatBox";
 
-// How much of the run-up to the mistake the replay shows, in seconds.
-const REPLAY_LEAD_S = 1.5;
 
 const CAPTION_SIZE_KEY = "breakdown_caption_size";
 
@@ -65,18 +63,29 @@ export default function Session({ sessionId, onEnd }) {
   // Result card for the attempt just finished; it clears when the next rep is scored.
   const [summary, setSummary] = useState(null);
   const frameBuf = useFrameBuffer();
+  const { recent: recentFrames, clear: clearFrames } = frameBuf;   // stable functions
   const [replay, setReplay] = useState(null);   // { frames, fix } while the mistake replay is open
   const repsNow = useRef(0);
   useEffect(() => {
     if (summary && (stats?.reps ?? 0) > summary.at) setSummary(null);
   }, [stats, summary]);
-  // REPLAY needs the frame from the moment of the miss to still be in this tab's memory.
+  // The replay needs the pictures to still be in this tab's memory. Taken once when the
+  // result arrives (the pictures are already there by then), not on every render.
   const missFix = summary?.fix;
-  const replayable = missFix?.t != null && frameBuf.between(missFix.t - 0.3, missFix.t + 0.3).length > 0;
-  const openReplay = useCallback(() => {
-    if (!missFix) return;
-    setReplay({ frames: frameBuf.between(missFix.t - REPLAY_LEAD_S, missFix.t + 0.3), fix: missFix });
-  }, [missFix, frameBuf]);
+  const replayFrames = useMemo(
+    () => (summary ? recentFrames() : []),
+    [summary, recentFrames],
+  );
+  const replayable = replayFrames.length > 1;
+  const openReplay = useCallback(
+    () => setReplay({ frames: replayFrames, fix: missFix ?? null }),
+    [replayFrames, missFix],
+  );
+  const tryAgain = useCallback(() => {
+    setReplay(null);
+    setSummary(null);
+    clearFrames();   // free the pictures; the next attempt fills it again
+  }, [clearFrames]);
   const demoOpen = useRef(false);   // mirrors `demo` so handleMessage can read it without re-creating
 
   // Why there is no sound, when the backend knows. null means audio is fine so far.
@@ -440,7 +449,7 @@ export default function Session({ sessionId, onEnd }) {
       <div className="sess-main">
 
         {/* view */}
-        <div className="sess-view">
+        <div className="sess-view" data-covered={Boolean(summary || replay)}>
           {/* Live camera feed. Always mounted so the stream stays attached; only visible
               in debug mode. Mirrored to match the backend's cv2.flip. */}
           <video ref={videoRef} autoPlay playsInline muted
@@ -508,7 +517,14 @@ export default function Session({ sessionId, onEnd }) {
             onClose={() => setSummary(null)}
             onReplay={replayable ? openReplay : undefined}
           />
-          {replay && <ReplayOverlay frames={replay.frames} fix={replay.fix} onClose={() => setReplay(null)} />}
+          {replay && (
+            <ReplayOverlay
+              frames={replay.frames}
+              fix={replay.fix}
+              onClose={() => setReplay(null)}
+              onTryAgain={tryAgain}
+            />
+          )}
           <DemoOverlay key={demo?.requestId} demo={demo} onClose={closeDemo} />
           <CoachCue cue={coachCue} size={CAPTION_SIZES[capSize]} />
           {wsReady && (debugMode || sttOk === false) && (
