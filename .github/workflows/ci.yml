@@ -45,7 +45,7 @@ jobs:
   phone-e2e:
     # Phone layout and session flow in an iPhone-sized browser. The session
     # WebSocket is faked in the tests, so no API key or audio device is needed.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
