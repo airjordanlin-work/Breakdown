@@ -18,7 +18,11 @@ from app.scorer import Scorer
 
 def test_highlight_uses_preview_joint_order():
     assert [PREVIEW_JOINTS[i] for i in highlight_for("hips")] == [23, 24]
-    assert [PREVIEW_JOINTS[i] for i in highlight_for("left_elbow")] == [13]
+    # Spoken sides are the dancer's own: model-left (landmarks 13, 25) is spoken "right".
+    assert [PREVIEW_JOINTS[i] for i in highlight_for("right_elbow")] == [13]
+    assert [PREVIEW_JOINTS[i] for i in highlight_for("left elbow")] == [14]
+    assert [PREVIEW_JOINTS[i] for i in highlight_for("right knee")] == [25]
+    assert [PREVIEW_JOINTS[i] for i in highlight_for("left knee")] == [26]
     assert highlight_for("spine") == [] and highlight_for(None) == []
 
 
@@ -184,3 +188,17 @@ def test_socket_explain_mistake_with_no_mistake_says_nothing():
             assert json.loads(ws.receive_text()) == {"type": "pong"}
     finally:
         server._sessions.pop("sess-noexplain", None)
+
+
+def test_ring_lands_on_the_limb_the_scorer_measured(tmp_path):
+    """The name the scorer gives a joint must ring that same landmark in the preview."""
+    import json
+    from app.scorer import _load_keyframes
+    meta = {"keyframes": [{"frame": 1, "joints": [
+        {"joint_name": "left_elbow", "joint_triplet": [11, 13, 15], "target_angle": 90.0},
+        {"joint_name": "right_knee", "joint_triplet": [24, 26, 28], "target_angle": 90.0},
+    ]}]}
+    (tmp_path / "m_meta.json").write_text(json.dumps(meta))
+    for spec in _load_keyframes(tmp_path, "m")[0].joints:
+        ringed = [PREVIEW_JOINTS[i] for i in highlight_for(spec.joint_name)]
+        assert ringed == [spec.joint_triplet[1]]
