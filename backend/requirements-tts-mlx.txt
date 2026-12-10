@@ -1,0 +1,10 @@
+# Optional, Apple Silicon Macs only: Kokoro MLX, the preferred coach voice.
+#   python -m pip install -r backend/requirements-tts-mlx.txt
+#   python -m pip check
+# If it fails to import, load or synthesize, the server falls back to Kokoro ONNX
+# (requirements-tts.txt) automatically. Set TTS_ENGINE=onnx to force ONNX.
+# The first run downloads mlx-community/Kokoro-82M-bf16 (about 160 MB) from Hugging Face.
+# Pinned to the version read during review (needs Python 3.11+); re-pin after your Mac run.
+mlx-audio==0.6.10
+# Kokoro's text front end; mlx-audio does not install it, and without it the first synth fails.
+misaki[en]
