@@ -23,6 +23,7 @@ import numpy as np
 from app.dtw_engine import DTWResult
 from app.mistake_lines import direction_of
 from app.move_features import compare as compare_features
+from app.sides import spoken_side
 from app.pose_estimator import PoseFrame
 
 PERFECT = "Perfect"
@@ -146,7 +147,7 @@ def _parse_joint(raw: dict[str, Any]) -> _JointSpec:
     if triplet is None:
         raise ValueError(f"Joint entry missing joint_triplet: {raw}")
     return _JointSpec(
-        joint_name=str(raw.get("joint_name", "joint")),
+        joint_name=spoken_side(str(raw.get("joint_name", "joint"))),
         joint_triplet=_parse_triplet(triplet),
         target_angle=None if target is None else float(target),
         threshold=float(threshold),

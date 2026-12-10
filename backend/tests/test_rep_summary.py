@@ -29,9 +29,9 @@ def test_bent_elbow_reports_the_checkpoints_where_it_was_off():
     for f in window:
         f[15] = f[11]  # fold the left wrist onto the shoulder
     result = Scorer(REF_DIR).score_rep(compare_to_move(move.sequence, move), window)
-    left = [m for m in result.moments if m["joint"] == "left elbow"]
+    left = [m for m in result.moments if m["joint"] == "right elbow"]
     assert left and all(m["fix"] == "straighten" and 1 <= m["checkpoint"] <= m["of"] for m in left)
-    assert not [m for m in result.moments if m["joint"] == "right elbow" and m["tier"] == "Miss"]
+    assert not [m for m in result.moments if m["joint"] == "left elbow" and m["tier"] == "Miss"]
 
 
 def test_summary_counts_and_what_went_well():
@@ -80,7 +80,7 @@ def test_moments_carry_capture_time_and_joint_position_when_frames_are_given():
         for i, f in enumerate(window)
     ]
     result = Scorer(REF_DIR).score_rep(compare_to_move(move.sequence, move), window, frames)
-    left = [m for m in result.moments if m["joint"] == "left elbow"]
+    left = [m for m in result.moments if m["joint"] == "right elbow"]
     assert left and all(100.0 <= m["t"] <= 106.0 and "x" in m and "y" in m for m in left)
     # the elbow is landmark 13: its position comes from that landmark, not the wrist or shoulder
     assert any(abs(m["x"] - (window[0][13][0] + 0.5)) < 1.0 for m in left)
