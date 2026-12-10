@@ -1,0 +1,10 @@
+move,aist_file,inverted,hands_low,floor,power,guess
+br_01,gBR_sBM_cAll_d04_mBR0_ch01.pkl,0.00,0.00,0.00,5.59,toprock
+br_03,gBR_sBM_cAll_d04_mBR0_ch03.pkl,0.00,0.00,0.00,4.59,toprock
+br_05,gBR_sBM_cAll_d04_mBR1_ch01.pkl,0.00,0.00,0.00,7.30,toprock
+br_06,gBR_sBM_cAll_d04_mBR1_ch03.pkl,0.00,0.00,0.00,5.55,toprock
+br_07,gBR_sBM_cAll_d04_mBR1_ch05.pkl,0.12,0.10,0.00,5.78,toprock-with-drop
+br_08,gBR_sBM_cAll_d04_mBR1_ch07.pkl,0.28,1.00,0.45,7.55,floor-transition
+br_09,gBR_sBM_cAll_d04_mBR1_ch09.pkl,0.00,1.00,0.63,5.92,footwork
+br_10,gBR_sBM_cAll_d04_mBR1_ch10.pkl,0.97,1.00,0.00,5.48,freeze
+br_11,gBR_sBM_cAll_d04_mBR2_ch01.pkl,0.00,0.00,0.00,7.41,toprock
