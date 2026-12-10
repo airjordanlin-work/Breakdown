@@ -1,6 +1,6 @@
 import { useRef, useCallback } from "react";
 
-// The pictures the phone sent for pose estimation, kept in this tab's memory
+// The pictures the phone took for the replay (its own steady 15 per second), kept in this tab's memory
 // for a few seconds so the last attempt can be replayed. Nothing here is
 // uploaded or stored: it is cleared as it ages out and when the page closes.
 // A frame is { t, b64 } where t is its capture time in seconds, the same

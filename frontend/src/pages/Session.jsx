@@ -230,7 +230,7 @@ export default function Session({ sessionId, onEnd }) {
     setVoiceState("idle");   // a new socket starts with no turn running on the server
     sendRef.current?.({ type: "live_cues", on: liveCuesRef.current });
   }, []);
-  const { sendFrame, canSend, sendJson } = useWebSocket(sessionId, handleMessage, onWsOpen, playChunk, frameBuf.add);
+  const { sendFrame, canSend, sendJson } = useWebSocket(sessionId, handleMessage, onWsOpen, playChunk);
   sendRef.current = sendJson;
   const toggleLiveCues = useCallback(() => {
     const next = !liveCuesRef.current;
@@ -300,7 +300,7 @@ export default function Session({ sessionId, onEnd }) {
   // fps is now a ceiling, not a fixed rate. Backpressure in canSend() means the
   // real rate automatically matches how fast the backend can keep up.
   const { videoRef, canvasRef, startCapture, stopCapture, error: cameraError } =
-    useCamera(handleFrame, { fps: 30, maxWidth: 480, canSend });
+    useCamera(handleFrame, { fps: 30, maxWidth: 480, canSend, onReplayFrame: frameBuf.add });
 
   stopCaptureRef.current = stopCapture;
 
