@@ -16,8 +16,8 @@ const J = { NOSE: 0, LSH: 1, RSH: 2, LEL: 3, REL: 4, LWR: 5, RWR: 6,
             LHIP: 7, RHIP: 8, LKN: 9, RKN: 10, LAN: 11, RAN: 12, NECK: 13 };
 
 export const LOOK = {
-  body: "#eee9e0",
-  far:  "#a9a59d",
+  body: "#2b1055",
+  far:  "#7d62b3",
 };
 
 export function lerpPose(a, b, t) {

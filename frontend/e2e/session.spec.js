@@ -32,16 +32,42 @@ async function startSession(page) {
   await expect(page.getByRole("button", { name: "Show me the move slowly" })).toBeVisible();
 }
 
+// The three buttons along the bottom must not overlap each other.
+test("Show me, the mic and Done sit side by side without overlapping", async ({ page }) => {
+  await fakeCoach(page);
+  await startSession(page);
+  const boxes = await page.locator(".sess-bottom button").evaluateAll((els) =>
+    els.map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, right: r.right, y: r.y, bottom: r.bottom }; }));
+  expect(boxes).toHaveLength(3);
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i].x, `button ${i} starts after ${i - 1}`).toBeGreaterThanOrEqual(boxes[i - 1].right);
+});
+
+test("settings live behind one menu button", async ({ page }) => {
+  await page.route("**/api/stt/status", (r) =>
+    r.fulfill({ json: { available: true, state: "ready", reason: null } }));
+  await fakeCoach(page);
+  await startSession(page);
+  // Nothing but the menu button shows in the top bar; the toggles are hidden until it opens.
+  await expect(page.getByRole("button", { name: "Spoken cues while you dance" })).toBeHidden();
+  await expect(page.getByLabel("Ask the coach")).toBeHidden();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("button", { name: "Spoken cues while you dance" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Caption size M" })).toBeVisible();
+  await page.getByRole("button", { name: /type to coach/i }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Ask the coach")).toBeVisible();
+});
+
 test("top bar fits the phone screen", async ({ page }) => {
   await fakeCoach(page);
   await startSession(page);
 
   const vp = page.viewportSize();
   // Read every button's position in one step: TAP FOR SOUND can disappear while we look.
-  const rects = await page.locator(".sess-top button").evaluateAll((els) =>
+  const rects = await page.locator(".sess-top button, .sess-bottom button").evaluateAll((els) =>
     els.map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, right: r.right, w: r.width }; })
       .filter((r) => r.w > 0));
-  expect(rects.length).toBeGreaterThanOrEqual(4);
+  expect(rects.length).toBeGreaterThanOrEqual(4);   // menu, Show me, mic, Done
   rects.forEach((r, i) => {
     expect(r.x, `button ${i} left edge`).toBeGreaterThanOrEqual(0);
     expect(r.right, `button ${i} right edge`).toBeLessThanOrEqual(vp.width);
@@ -50,7 +76,7 @@ test("top bar fits the phone screen", async ({ page }) => {
   const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scrollW).toBeLessThanOrEqual(vp.width);
   const top = await page.locator(".sess-top").boundingBox();
-  expect(top.height).toBeLessThan(vp.height * 0.3);
+  expect(top.height).toBeLessThan(vp.height * 0.15);
   await page.screenshot({ path: test.info().outputPath("session-top.png") });
 });
 
@@ -69,7 +95,7 @@ test("SHOW ME asks for a demo and the overlay opens and closes", async ({ page }
   await page.getByRole("button", { name: "Show me the move slowly" }).click();
   const overlay = page.getByRole("dialog", { name: /Demo of cross step/ });
   await expect(overlay).toBeVisible();
-  await expect(overlay).toContainText("WATCH THE LEFT KNEE");
+  await expect(overlay).toContainText(/watch the left knee/i);
   expect(coach.sent.map((m) => m.type)).toContain("demo_request");
   await overlay.getByRole("button", { name: "CLOSE" }).click();
   await expect(overlay).toBeHidden();
@@ -79,6 +105,7 @@ test("SHOW ME asks for a demo and the overlay opens and closes", async ({ page }
 test("LIVE CUES starts off and the toggle is sent to the server", async ({ page }) => {
   const coach = await fakeCoach(page);
   await startSession(page);
+  await page.getByRole("button", { name: "Menu" }).click();
   const btn = page.getByRole("button", { name: "Spoken cues while you dance" });
   await expect(btn).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => coach.sent.find((m) => m.type === "live_cues")?.on).toBe(false);
@@ -99,8 +126,8 @@ test("caption, result card and missing-audio note show up", async ({ page }) => 
     went_well: ["hips"], fix: { joint: "left knee", fix: "straighten", checkpoint: 2, of: 4 },
   });
   const card = page.getByRole("dialog", { name: "Result of your last attempt" });
-  await expect(card).toContainText("3 OF 5 CLEAN");
-  await expect(card).toContainText("STRAIGHTEN LEFT KNEE");
+  await expect(card).toContainText("3 of 5");
+  await expect(card).toContainText(/straighten left knee/i);
 });
 
 test("coach voice off is shown", async ({ page }) => {

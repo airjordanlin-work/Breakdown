@@ -9,9 +9,9 @@ export default function FramingGuide({ problem }) {
           <path d="M50 34 V110 M50 48 L22 92 M50 48 L78 92 M50 110 L30 186 M50 110 L70 186" />
         </svg>
       </div>
-      <div className="framing-text">
-        <div className="framing-title">FRAME YOUR WHOLE BODY</div>
-        <div className="framing-problem">{problem || "HOLD STILL"}</div>
+      <div className="bubble framing-text">
+        <small>Get in frame</small>
+        <div className="framing-problem">{problem || "Hold still"}</div>
         <div className="framing-hint">Prop the phone up and stand 2 to 3 meters away</div>
       </div>
     </div>

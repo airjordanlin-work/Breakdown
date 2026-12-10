@@ -77,32 +77,35 @@ export default function MovePreview({ moveId, title, highlight = [], initialSpee
       const map = ([x, y]) => [x * unit + offX, y * unit + offY];
 
       const floorY = b.maxY * unit + offY + unit * 0.3;
-      ctx.strokeStyle = "#26262c";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = "#ffd23f";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(W * 0.12, floorY); ctx.lineTo(W * 0.88, floorY);
       ctx.stroke();
 
       const pos = posRef.current;
       for (let k = TRAIL; k >= 1; k--) {
-        drawSkeleton(ctx, poseAt(pos - k * TRAIL_GAP), bones, map, "#ff2d2d", 3,
-                     0.05 + (TRAIL - k) * 0.04);
+        drawSkeleton(ctx, poseAt(pos - k * TRAIL_GAP), bones, map, "#ff3d81", 4,
+                     0.08 + (TRAIL - k) * 0.06);
       }
       const pose = poseAt(pos);
       if (view === "figure") {
         drawFigure(ctx, pose, map, unit);
       } else {
-        drawSkeleton(ctx, pose, bones, map, "#eee9e0", 5, 1);
+        drawSkeleton(ctx, pose, bones, map, "#2b1055", 6, 1);
         const [hx, hy] = map(pose[0]);
-        ctx.fillStyle = "#eee9e0";
+        ctx.fillStyle = "#2b1055";
         ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2); ctx.fill();
       }
       for (const i of highlightKey ? highlightKey.split(",").map(Number) : []) {
         if (!pose[i]) continue;
         const [jx, jy] = map(pose[i]);
-        ctx.strokeStyle = "#ffc14c";
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#ff3d81";
+        ctx.lineWidth = 5;
+        ctx.setLineDash([8, 6]);
         ctx.beginPath(); ctx.arc(jx, jy, Math.max(10, unit * 0.45), 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
       }
     };
 
@@ -122,7 +125,6 @@ export default function MovePreview({ moveId, title, highlight = [], initialSpee
 
   return (
     <figure className="stage" aria-label={`Animated preview of ${title}`}>
-      <div className="stage-title" aria-hidden="true">{title}</div>
       <canvas ref={canvasRef} className="stage-canvas" />
       {!data && !error && <p className="stage-note">Loading preview</p>}
       {error && <p className="stage-note">{error}</p>}

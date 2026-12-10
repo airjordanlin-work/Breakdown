@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-// Type a question to the coach. Shown in debug mode, or when the backend
-// cannot hear (no speech to text installed).
+// Type a question to the coach. Shown when "Type to coach" is on in the menu,
+// or when the backend cannot hear (no speech to text installed).
 export default function ChatBox({ onSend, disabled }) {
   const [text, setText] = useState("");
   const submit = (e) => {
@@ -20,7 +20,7 @@ export default function ChatBox({ onSend, disabled }) {
         aria-label="Ask the coach"
         enterKeyHint="send"
       />
-      <button type="submit" disabled={disabled || !text.trim()}>SEND</button>
+      <button type="submit" className="btn small" disabled={disabled || !text.trim()}>Send</button>
     </form>
   );
 }

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import MovePreview from "../components/MovePreview";
+import Wordmark from "../components/Wordmark";
 import "../styles/move-library.css";
 import { apiFetch } from "../api";
 
 const TIERS = ["Beginner", "Intermediate", "Advanced"];
+// Kid-friendly names for the three levels. Only the chip text changes; the data keeps its names.
+const LEVEL_NAMES = { Beginner: "Starter", Intermediate: "Groover", Advanced: "Pro" };
 const STATS = [
   { key: "power",     label: "Power",     hint: "How fast the arms and legs move, compared to the other moves" },
   { key: "floor",     label: "Floor",     hint: "Share of the move spent low or on the ground" },
@@ -104,7 +107,7 @@ export default function MoveLibrary({ onStart }) {
     return (
       <main className="library library--empty">
         <p>{error}</p>
-        <button type="button" className="start" onClick={load}>Try again</button>
+        <button type="button" className="btn small" onClick={load}>Try again</button>
       </main>
     );
   }
@@ -120,54 +123,39 @@ export default function MoveLibrary({ onStart }) {
   return (
     <main className="library">
       <header className="library-bar">
-        <h1 className="wordmark">Breakdown</h1>
-        <span className={sensors ? "sensor-pill on" : "sensor-pill"}>
-          {sensors ? "Sensors connected" : "Sensors off"}
-        </span>
+        <Wordmark size={40} />
+        {sensors && <span className="pill yellow sensor-pill">Sensors connected</span>}
       </header>
 
-      <nav className="move-list" aria-label="Moves">
-        {TIERS.map((tier) => {
-          const inTier = ordered.filter((m) => m.difficulty === tier);
-          if (!inTier.length) return null;
-          return (
-            <section key={tier} className="tier" data-tier={tier}>
-              <h2 className="tier-name">{tier}</h2>
-              <ul>
-                {inTier.map((m) => (
-                  <li key={m.id}>
-                    <button type="button"
-                      className={m.id === selectedId ? "move-item selected" : "move-item"}
-                      aria-current={m.id === selectedId}
-                      onClick={() => setSelectedId(m.id)}
-                      onDoubleClick={start}>
-                      {m.display_name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </nav>
+      <p className="library-tag">Your pocket dance coach. Prop up your phone and move!</p>
 
       {move && <MovePreview moveId={move.id} title={move.display_name} />}
 
-      {move && (
-        <aside className="sheet" data-tier={move.difficulty}>
-          <p className="sheet-tier">
-            {move.difficulty}
-            {move.difficulty_measured && <span className="sheet-tier-note">rated from motion data</span>}
-          </p>
-          <h2 className="sheet-name">{move.display_name}</h2>
-          <p className="sheet-desc">{move.description}</p>
+      <h2 className="library-h2">Pick a move</h2>
+      <nav className="move-list" aria-label="Moves">
+        {ordered.map((m) => (
+          <button key={m.id} type="button"
+            className={m.id === selectedId ? "move-item selected" : "move-item"}
+            aria-current={m.id === selectedId}
+            onClick={() => setSelectedId(m.id)}
+            onDoubleClick={start}>
+            <span className="move-name">{m.display_name}</span>
+            {m.description && <span className="move-desc">{m.description}</span>}
+            <span className="level-chip" data-tier={m.difficulty}>{LEVEL_NAMES[m.difficulty] || m.difficulty}</span>
+          </button>
+        ))}
+      </nav>
 
+      {move && (
+        <details className="more" key={move.id}>
+          <summary>About {move.display_name}</summary>
+          <p className="sheet-desc">{move.description}</p>
+          {move.difficulty_measured && <p className="sheet-note">Level rated from motion data</p>}
           <div className="stats">
             {STATS.map((s) => (
               <StatBar key={s.key} label={s.label} value={move.stats[s.key]} hint={s.hint} />
             ))}
           </div>
-
           <h3 className="sheet-heading">Before you start</h3>
           <ul className="reqs">
             {move.requirements.map((r) => {
@@ -181,20 +169,20 @@ export default function MoveLibrary({ onStart }) {
               );
             })}
           </ul>
-
           {move.tips.length > 0 && (
             <>
               <h3 className="sheet-heading">Tips</h3>
               <ul className="tips">{move.tips.map((t) => <li key={t}>{t}</li>)}</ul>
             </>
           )}
-
-          <button type="button" className="start" onClick={start} disabled={starting}>
-            {starting ? "Starting" : "Start practice"}
-          </button>
-          <p className="keys-hint">Arrow keys to browse, Enter to start</p>
-        </aside>
+        </details>
       )}
+
+      <div className="start-bar">
+        <button type="button" className="btn" onClick={start} disabled={!move || starting}>
+          {starting ? "Starting" : "Start practice"}
+        </button>
+      </div>
     </main>
   );
 }
