@@ -53,7 +53,10 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
   const P = (i) => [landmarks[i][0] * W, landmarks[i][1] * H];
   const has = (...ids) => ids.every((i) => i < landmarks.length);
   const vis = (i) => visibility[i] || 0;
-  const alpha = (...ids) => Math.min(...ids.map((i) => LINE_ALPHA(vis(i), vis(i))));
+  // On the mannequin a hard-to-see limb is still drawn (the joint dots show how sure we are); a
+  // faint limb on a floor or handstand pose looked like a missing arm. Camera overlays keep fading.
+  const floorA = dark ? 0 : 0.7;
+  const alpha = (...ids) => Math.max(floorA, Math.min(...ids.map((i) => LINE_ALPHA(vis(i), vis(i)))));
   const outline = dark ? "#060608" : INK;
   const limbFill = dark ? "#ffffff" : PINK;
   const torsoFill = dark ? "#d8d8d8" : MID;
@@ -243,12 +246,12 @@ export default function SkeletonCanvas({
       const cam = camRef.current;
       if (landmarks && landmarks.length > 32) {
         const ids = [0, 11, 12, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
-        const vis = ids.filter((i) => (visibility?.[i] ?? 1) > 0.3);
+        const vis = ids.filter((i) => (visibility?.[i] ?? 1) >= 0);   // include hard-to-see hands and feet so they are never cut off
         if (vis.length > 6) {
           const ys = vis.map((i) => landmarks[i][1]), xs = vis.map((i) => landmarks[i][0]);
           const y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
           const bh = Math.max(y1 - y0 + 0.08, 0.2), bw = Math.max(x1 - x0 + 0.08, 0.2);
-          const want = Math.max(1, Math.min(1.55, (0.86 * sh) / (bh * H * k0), (0.92 * sw) / (bw * W * k0)));
+          const want = Math.max(0.55, Math.min(1.55, (0.86 * sh) / (bh * H * k0), (0.92 * sw) / (bw * W * k0)));
           cam.k += (want - cam.k) * 0.06;
           cam.cx += ((x0 + x1) / 2 - cam.cx) * 0.06;
           cam.cy += ((y0 + y1) / 2 - cam.cy) * 0.06;
