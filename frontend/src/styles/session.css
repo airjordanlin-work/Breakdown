@@ -1,244 +1,251 @@
-/* Session page layout. Desktop is a top bar, the view, and a score sidebar.
-   On a phone (narrow, or a landscape phone with little height) the sidebar
-   goes away and a compact score chip sits over the view instead. */
+/* Session screen, phone first. The skeleton fills the screen. Over it: one top bar,
+   notes under the bar, the coach's caption, and a bottom row with Show me, the mic
+   and Done side by side. Everything written over the camera is a solid bubble.
+   Result, replay and demo are full-screen cards that sit above all of that. */
 
 .sess-root {
-  height: 100vh;
-  height: 100dvh;           /* iOS Safari: ignore the collapsing address bar */
-  background: #060608;
-  font-family: 'Anton', 'Arial Black', sans-serif;
-  color: #fff;
-  display: flex;
-  flex-direction: column;
+  position: fixed; inset: 0;
+  background: var(--bg); color: var(--ink); font-family: var(--font);
+  overflow: hidden;
+  --pad-top: max(12px, env(safe-area-inset-top));
+  --pad-bottom: max(16px, env(safe-area-inset-bottom));
+  --pad-x: max(16px, env(safe-area-inset-left));
+}
+.sess-view { position: absolute; inset: 0; overflow: hidden; }
+.sess-view > div { width: 100%; height: 100%; }
+.sess-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+
+/* one top bar */
+.sess-top {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 5;
+  display: flex; align-items: center; gap: 10px;
+  padding: var(--pad-top) var(--pad-x) 8px;
+}
+.sess-top .sp { flex: 1; }
+.sess-top .pill { min-width: 0; flex: 0 1 auto; font-size: var(--t-lg); min-height: 50px; }
+.sess-top .pill.ok { background: var(--ok); color: var(--ink); }
+@media (max-width: 400px) { .sess-top { gap: 8px; } .sess-top .pill { font-size: var(--t-sm); padding: 0 12px; } }
+
+/* settings menu */
+.menu-backdrop { position: absolute; inset: 0; z-index: 10; background: rgba(43, 16, 85, 0.25); }
+.menu-sheet {
+  position: absolute; z-index: 11; right: var(--pad-x); top: calc(var(--pad-top) + 54px);
+  width: min(300px, calc(100% - 32px)); padding: 6px 16px;
+  background: #fff; border: 3px solid var(--ink); border-radius: 26px; box-shadow: 0 7px 0 var(--ink);
+}
+.menu-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  min-height: 56px; padding: 8px 0; background: none; border: 0; border-bottom: 2px dashed rgba(43, 16, 85, 0.2);
+  font-weight: 700; font-size: var(--t-md); text-align: left; cursor: pointer;
+}
+.menu-row:last-child { border-bottom: 0; }
+.menu-row:disabled { opacity: 0.45; }
+.menu-size { cursor: default; }
+.menu-size .picker button { min-width: 48px; padding: 0 10px; min-height: 48px; }
+.picker { display: flex; gap: 6px; }
+.picker button {
+  min-height: 52px; padding: 0 16px; background: #fff; color: var(--ink);
+  border: 3px solid var(--ink); border-radius: var(--r-pill); font-weight: 700; font-size: var(--t-md); cursor: pointer;
+}
+.picker button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+/* notes under the bar */
+/* One column between the top bar and the bottom row: notes first (they get clipped if
+   there are too many), the coach's caption last. Nothing in it can overlap. */
+.sess-stack {
+  position: absolute; z-index: 4; left: var(--pad-x); right: var(--pad-x);
+  top: calc(var(--pad-top) + 64px); bottom: calc(var(--pad-bottom) + 144px);
+  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+}
+.sess-notes {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
   overflow: hidden;
 }
+.sess-notes > * { pointer-events: auto; max-width: 100%; flex: none; }
+.sess-notes .bubble { font-size: var(--t-lg); padding: 10px 14px; box-shadow: 0 4px 0 var(--ink); }
+.note-btn { cursor: pointer; font-family: var(--font); }
+.sess-debug { font-size: var(--t-xs) !important; font-weight: 600; line-height: 1.5; pointer-events: none; }
+.flash-title { font-size: var(--t-2xl); font-weight: 700; line-height: 1.1; text-transform: capitalize; }
+.flash-line { display: flex; justify-content: space-between; gap: 18px; font-size: var(--t-md); font-weight: 700; text-transform: capitalize; margin-top: 4px; }
+.flash-off { font-size: var(--t-xs); color: var(--soft); font-weight: 600; }
+.meter { height: 10px; background: #ece3f6; border: 2px solid var(--ink); border-radius: 6px; margin-top: 5px; overflow: hidden; min-width: 150px; }
+.meter i { display: block; height: 100%; transition: width 0.3s; }
+.keyframe-flash { min-width: 210px; }
 
-.sess-top {
-  border-bottom: 2px solid #1a1a1a;
-  padding: 12px 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-shrink: 0;
-  background: #060608;
+.chat-box { display: flex; gap: 8px; width: 100%; }
+.chat-box input {
+  flex: 1; min-width: 0; min-height: 52px; padding: 0 16px; font-family: var(--font); font-weight: 600;
+  color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 26px;
+  font-size: var(--t-md); /* 16px or more stops iOS zooming in on focus */
 }
-.sess-title { font-size: 14px; letter-spacing: 0.15em; color: #ff2d2d; }
-.sess-top-right { display: flex; gap: 10px; align-items: center; }
+.chat-box .btn { min-width: 74px; }
 
-.sess-main { flex: 1; display: flex; overflow: hidden; min-height: 0; }
-.sess-view { flex: 1; position: relative; overflow: hidden; background: #060608; min-width: 0; }
-.sess-side {
-  width: 210px;
-  background: #07070c;
-  border-left: 1px solid #111;
-  padding: 20px 16px;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  flex-shrink: 0;
+/* the coach's words */
+.coach-cue { flex: none; text-align: left; transition: opacity 0.5s ease; pointer-events: none; }
+.coach-cue span { font-weight: 600; line-height: 1.25; }
+
+/* bottom row: Show me, mic, Done */
+.sess-bottom {
+  position: absolute; z-index: 5; left: 0; right: 0; bottom: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px;
+  padding: 0 var(--pad-x) var(--pad-bottom);
 }
-
-.sess-chip { display: none; }
-
-.coach-cue {
-  position: absolute;
-  bottom: 40px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
-  width: max-content;
-  max-width: calc(100% - 32px);
-  padding: 12px 28px;
-  background: rgba(6, 6, 8, 0.9);
-  border: 1px solid rgba(255, 45, 45, 0.4);
-  font-family: 'Anton', 'Arial Black', sans-serif;
-  letter-spacing: 0.06em;
-  line-height: 1.25;
-  text-align: center;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  color: #fff;
-  text-shadow: 0 2px 12px rgba(255, 45, 45, 0.4);
-  box-shadow: 0 0 30px rgba(255, 45, 45, 0.15);
-  transition: opacity 0.5s ease;
-  pointer-events: none;
+.sess-bottom .sess-side-btn { height: 60px; min-height: 60px; font-size: var(--t-md); padding: 0 12px; white-space: nowrap; min-width: 0; }
+.sess-bottom > .sess-side-btn:first-child { justify-self: start; }
+.sess-bottom > .sess-side-btn:last-child { justify-self: end; }
+.talk-btn {
+  width: 96px; height: 96px; border-radius: 50%; font-size: var(--t-xs); background: var(--pink-btn); color: #fff;
+  border: 4px solid var(--ink); box-shadow: 0 7px 0 var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-weight: 700; font-size: var(--t-xs); line-height: 1.1; text-align: center; cursor: pointer;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+.talk-btn.on { background: var(--yellow); color: var(--ink); transform: scale(1.08); }
+.talk-btn.busy { background: #fff; color: var(--ink); }
+.talk-btn:disabled { opacity: 0.45; }
 
-/* Full-body framing guide, shown until the dancer is fully in frame. */
+/* framing guide, until the whole body is in frame */
 .framing-guide {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 16px;
-  text-align: center;
-  background: rgba(6, 6, 8, 0.72);
-  pointer-events: none;
+  align-self: stretch; flex: 1; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  text-align: center; pointer-events: none;
 }
 .framing-outline {
-  height: min(52%, 340px);
-  aspect-ratio: 1 / 2;
-  border: 2px dashed rgba(255, 255, 255, 0.35);
-  border-radius: 14px;
-  padding: 8px;
+  flex: none; height: min(24dvh, 210px); aspect-ratio: 1 / 2; padding: 8px;
+  border: 4px dashed var(--ink); border-radius: 22px; background: rgba(255, 255, 255, 0.5);
 }
-.framing-outline svg {
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.35);
-  stroke-width: 3;
-  stroke-linecap: round;
+.framing-outline svg { width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-opacity: 0.4; stroke-width: 3; stroke-linecap: round; }
+.framing-text { flex: none; max-width: 320px; text-align: center; }
+@media (max-height: 700px) { .framing-outline { display: none; } }
+.bubble small.why { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--ink); opacity: 0.75; margin: 4px 0 0; }
+.framing-problem { font-size: var(--t-xl); font-weight: 700; }
+.framing-hint { font-size: var(--t-xs); font-weight: 400; color: var(--soft); margin-top: 2px; }
+
+/* full-screen cards: a scrolling middle and actions that stay on screen */
+.result, .replay, .demo, .countdown {
+  background:
+    radial-gradient(circle at 100% 0%, #ffd23f 0, #ffd23f 70px, #ffd23f00 190px),
+    radial-gradient(circle at 0% 100%, #ffb3cf 0, #ffb3cf 60px, #ffb3cf00 170px),
+    var(--bg);
 }
-.framing-title { font-size: 12px; letter-spacing: 0.25em; color: #ff2d2d; }
-.framing-problem { font-size: 20px; letter-spacing: 0.08em; color: #ffc14c; margin-top: 4px; }
-.framing-hint { font-family: Arial, sans-serif; font-size: 12px; color: #888; margin-top: 6px; }
-
-/* Phone: narrow screens, or landscape phones with little height. */
-@media (max-width: 720px), ((max-height: 500px) and (pointer: coarse)) {
-  .sess-top {
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
-    padding-top: max(8px, env(safe-area-inset-top));
-  }
-  .sess-title { display: none; }
-  .sess-top-right { flex-wrap: wrap; gap: 6px; width: 100%; }
-  .sess-btn { min-height: 40px; }
-
-  .sess-side { display: none; }
-
-  /* Keep the view out from under the notch / home indicator. */
-  .sess-main {
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
-  }
-
-  /* Debug readout sits under the score chip, wrapped inside the view. */
-  .sess-debug {
-    top: 52px !important;
-    left: 8px !important;
-    max-width: calc(100% - 16px);
-    font-size: 9px !important;
-    letter-spacing: 0.12em !important;
-    line-height: 1.5;
-    padding: 4px 8px;
-    background: rgba(6, 6, 8, 0.8);
-    pointer-events: none;
-  }
-
-  .sess-chip {
-    display: flex;
-    gap: 10px;
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 3;
-    padding: 4px 10px;
-    font-size: 15px;
-    background: rgba(6, 6, 8, 0.85);
-    border: 1px solid #222;
-    pointer-events: none;
-  }
-
-  .freeze-meter {
-    top: 8px !important;
-    left: auto !important;
-    right: 8px !important;
-    z-index: 3;
-    transform: none !important;
-    min-width: 0 !important;
-    padding: 8px 14px !important;
-  }
-  .keyframe-flash {
-    top: 64px !important;
-    right: 8px !important;
-    z-index: 3;
-    min-width: 0 !important;
-    padding: 8px 12px !important;
-    max-height: 40%;
-    overflow: hidden;
-  }
-
-  .coach-cue {
-    bottom: max(16px, env(safe-area-inset-bottom));
-    padding: 10px 16px;
-    /* leave the bottom-right corner to the talk button */
-    left: 12px;
-    transform: none;
-    max-width: calc(100% - 124px);
-  }
-  .talk-wrap { bottom: max(14px, env(safe-area-inset-bottom)); }
-  .framing-hint { font-size: 11px; }
+.result, .replay, .demo {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px;
+  padding: var(--pad-top) 20px var(--pad-bottom); overflow: hidden;
+}
+.result { z-index: 8; }
+.demo { z-index: 8; }
+.replay { z-index: 9; }
+.result-inner { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; overflow-y: auto; justify-content: center; padding: 6px 2px 10px; }
+.result-head { padding-right: 104px; }
+.result-head .logo { display: inline-block; margin-bottom: 20px; }
+.result-head h2, .result-head .result-move { margin-top: 12px; }
+.result--big .result-head { padding-right: 0; }
+.result-move { font-size: 42px; font-weight: 700; line-height: 1.1; }
+.result-stats { display: flex; gap: 12px; }
+.stat-tile {
+  flex: 1; text-align: center; background: #fff; border: var(--line) solid var(--ink); border-radius: var(--r-card);
+  padding: 10px 12px; box-shadow: 0 5px 0 var(--ink);
+}
+.stat-tile b { display: block; font-family: var(--font-logo); font-weight: 800; font-size: 52px; line-height: 1.05; }
+.stat-tile span { font-size: var(--t-md); font-weight: 600; color: var(--soft); }
+.result .bubble { font-size: var(--t-2xl); line-height: 1.2; }
+.result .bubble small { font-size: var(--t-sm); }
+.result-where { font-size: var(--t-md); font-weight: 600; margin-top: 4px; opacity: 0.85; }
+.result-actions { display: flex; flex-direction: column; gap: 14px; flex: none; padding-bottom: 6px; }
+.result--big .result-inner { max-width: 760px; }
+.result--big .result-move { font-size: 54px; }
+.result--big .bubble { font-size: var(--t-2xl); }
+.result--big .stat-tile b { font-size: 60px; }
+.sticker {
+  position: absolute; z-index: 2; right: 22px; top: calc(var(--pad-top) + 14px); width: 92px; height: 92px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  background: var(--yellow); color: var(--ink); font-family: var(--font-logo); font-weight: 800;
+  font-size: var(--t-lg); line-height: 1; text-transform: uppercase;
+  border: 4px solid #fff; outline: 3px solid var(--ink); border-radius: 50%; box-shadow: 3px 5px 0 var(--ink);
+  transform: rotate(10deg);
+}
+/* confetti: falls once over the result card */
+.confetti { position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--pad-top) + 140px); z-index: 1; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -24px; opacity: 0; animation: confetti-fall 1.8s ease-in 0.15s 1 both; }
+@keyframes confetti-fall {
+  0% { opacity: 1; translate: 0 0; }
+  85% { opacity: 1; }
+  100% { opacity: 0; translate: 24px 105vh; }
 }
 
-/* Landscape phone: outline beside the text so both fit. */
-@media (max-height: 500px) and (pointer: coarse) {
-  .sess-top { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: 4px; }
-  .sess-btn { min-height: 36px; }
+.replay-top, .demo-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex: none; }
+.replay-stage {
+  position: relative; flex: 1; min-height: 110px; display: flex; overflow: hidden;
+  background: #fff; border: 3px solid var(--ink); border-radius: 26px; box-shadow: 0 6px 0 var(--ink);
+}
+.replay-stage canvas { flex: 1; min-height: 0; width: 100%; height: 100%; object-fit: contain; }
+.replay-error { position: absolute; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); text-align: center; }
+.replay-fix { font-size: var(--t-xl); flex: none; padding: 8px 16px; }
+.replay .btn, .replay-controls, .replay-slider { flex: none; }
+.replay-slider { width: 100%; height: 44px; accent-color: var(--pink-btn); }
+.replay-controls { display: flex; gap: 10px; justify-content: center; align-items: center; }
+.replay-controls .picker { gap: 6px; }
+.replay-controls .picker button { padding: 0 14px; font-size: var(--t-md); }
+.play-btn {
+  width: 60px; height: 60px; flex: none; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: var(--yellow); color: var(--ink); border: var(--line) solid var(--ink); box-shadow: 0 4px 0 var(--ink);
+}
+.play-btn svg { fill: currentColor; }
+.play-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.demo .library.demo-stage { flex: 1; min-height: 0; }
+.demo > .btn, .demo-focus, .demo-top { flex: none; }
+.demo-focus { font-size: var(--t-xl); }
 
-  /* The camera panel is 4:3 and centered, so size the guide to it and keep
-     its text inside, instead of spanning the whole (wider) view. */
-  .framing-guide {
-    inset: 0 auto;
-    left: 50%;
-    transform: translateX(-50%);
-    height: 100%;
-    aspect-ratio: 4 / 3;
-    max-width: 100%;
-    flex-direction: row;
-    gap: 16px;
-    padding: 8px 12px;
-    box-sizing: border-box;
-  }
-  .framing-outline { height: 70%; flex-shrink: 0; }
-  .framing-text { min-width: 0; flex: 1; }
-  .framing-title { font-size: 10px; }
-  .framing-problem { font-size: 15px; overflow-wrap: anywhere; }
-  .framing-hint { display: none; }
+/* short landscape phone: smaller mic, less room reserved */
+@media (max-height: 500px) {
+  .talk-btn { width: 76px; height: 76px; font-size: var(--t-xs); }
+  .talk-btn svg { width: 20px; height: 20px; }
+  .sess-stack { bottom: calc(var(--pad-bottom) + 84px); }
+  .coach-cue { max-width: 60%; }
+  .framing-guide { flex-direction: row; }
+  .framing-outline { height: 70%; }
+  .sess-bottom .sess-side-btn { height: 44px; min-height: 44px; }
 }
 
-/* While the result card or the replay covers the view, the talk button and question box
-   sit underneath it, so they cannot overlap TRY AGAIN or the picture. They stay mounted
-   so a press already in progress still ends cleanly. */
-.sess-view[data-covered="true"] .talk-wrap,
-.sess-view[data-covered="true"] .chat-box { z-index: 3; }
+/* start countdown */
+.countdown {
+  position: absolute; inset: 0; z-index: 9; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: var(--pad-top) 20px var(--pad-bottom); text-align: center;
+}
+.countdown-hint { font-size: var(--t-xl) !important; max-width: 340px; }
+.countdown-num { font-family: var(--font-logo); font-weight: 800; font-size: min(55vw, 280px); line-height: 1; color: var(--pink); -webkit-text-stroke: 0.05em var(--ink); paint-order: stroke fill; text-shadow: 0.04em 0.05em 0 var(--ink); }
+.countdown-skip { font-weight: 600; color: var(--soft); font-size: var(--t-lg); }
 
-/* Push-to-talk and the typed question box */
-.talk-wrap {
-  position: absolute; right: 14px; bottom: 14px; z-index: 6;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
-  max-width: 60%;
+.demo-top .pill { font-size: var(--t-md); padding: 0 12px; }
+.demo-stage .view-picker { display: none; }
+
+/* small phones (SE) and short screens: same layout, tighter */
+@media (max-width: 400px) {
+  .talk-btn { width: 92px; height: 92px; font-size: var(--t-xs); }
+  .sess-bottom .sess-side-btn { font-size: var(--t-sm); padding: 0 8px; }
 }
-.talk-btn {
-  width: 84px; height: 84px; border-radius: 50%;
-  background: #120606; border: 2px solid #ff2d2d; color: #ff2d2d;
-  font-family: 'Anton', sans-serif; font-size: 11px; letter-spacing: 0.12em; line-height: 1.2;
-  cursor: pointer; touch-action: none;
-  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+@media (max-height: 700px) and (min-height: 501px) {
+  .result-move { font-size: var(--t-2xl); }
+  .result-head { padding-right: 86px; }
+  .result .bubble { font-size: var(--t-lg); }
+  .result .bubble small { font-size: var(--t-xs); }
+  .stat-tile b { font-size: 38px; }
+  .stat-tile span, .result-where { font-size: var(--t-sm); }
+  .result-inner, .result-actions { gap: 10px; }
+  .result .btn { min-height: 56px; font-size: var(--t-lg); }
+  .replay-fix { font-size: var(--t-lg); }
+  .replay, .demo { gap: 10px; }
+  .replay .btn, .demo .btn { min-height: 58px; }
+  .sticker { width: 76px; height: 76px; font-size: var(--t-md); }
 }
-.talk-btn.on { background: #ff2d2d; color: #060608; transform: scale(1.08); }
-.talk-btn.busy { border-color: #ffc14c; color: #ffc14c; }
-.talk-btn:disabled { opacity: 0.35; }
-.talk-heard, .talk-note {
-  background: rgba(6, 6, 8, 0.85); border: 1px solid #222; padding: 4px 8px;
-  font-size: 11px; letter-spacing: 0.06em; color: #bbb; text-align: right;
-}
-.talk-note { color: #ffc14c; border-color: rgba(255, 193, 76, 0.3); }
-.chat-box {
-  position: absolute; left: 14px; top: 72px; z-index: 6;
-  display: flex; gap: 6px; width: min(340px, calc(100% - 28px));
-}
-.chat-box input {
-  flex: 1; min-width: 0; background: #0b0b10; border: 1px solid #2a2a2a; color: #ddd;
-  padding: 8px 10px; font-size: 16px; /* 16px stops iOS zooming in on focus */
-}
-.chat-box button {
-  background: transparent; border: 1px solid #ff2d2d; color: #ff2d2d;
-  font-family: 'Anton', sans-serif; font-size: 10px; letter-spacing: 0.15em; padding: 0 12px;
-}
-.chat-box button:disabled { opacity: 0.35; }
+
+/* motion */
+.countdown-num { animation: tick-pop 0.22s ease-out; }
+.sticker { animation: sticker-pop 0.28s ease-out 0.1s both; }
+.result-inner > * { animation: pop-in 0.22s ease-out both; }
+.result-inner > :nth-child(2) { animation-delay: 0.04s; }
+.result-inner > :nth-child(3) { animation-delay: 0.08s; }
+.result-inner > :nth-child(4) { animation-delay: 0.12s; }
+.tutorial-body { animation: slide-in 0.2s ease-out; }
+.sess-notes { gap: 8px; align-items: flex-start; }
