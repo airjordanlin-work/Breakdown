@@ -53,9 +53,9 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
   const P = (i) => [landmarks[i][0] * W, landmarks[i][1] * H];
   const has = (...ids) => ids.every((i) => i < landmarks.length);
   const vis = (i) => visibility[i] || 0;
-  // On the mannequin a hard-to-see limb is still drawn (the joint dots show how sure we are); a
+  // On the mannequin a hard-to-see limb is still drawn fully (the joint dots show how sure we are); a
   // faint limb on a floor or handstand pose looked like a missing arm. Camera overlays keep fading.
-  const floorA = dark ? 0 : 0.7;
+  const floorA = dark ? 0 : 1;
   const alpha = (...ids) => Math.max(floorA, Math.min(...ids.map((i) => LINE_ALPHA(vis(i), vis(i)))));
   const outline = dark ? "#060608" : INK;
   const limbFill = dark ? "#ffffff" : PINK;
@@ -76,26 +76,54 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
     shape((e) => capsule(ctx, P(i), P(j), r1 + e, r2 + e), fill, alpha(i, j));
   };
 
-  // floor shadow under the feet: grounds the figure
-  if (!dark && has(27, 28)) {
-    const fy = Math.max(P(27)[1], P(28)[1]) + u * 0.8, fx = (P(27)[0] + P(28)[0]) / 2;
-    const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, shoulder * 1.4);
-    g.addColorStop(0, "rgba(43,16,85,0.18)"); g.addColorStop(1, "rgba(43,16,85,0)");
-    ctx.save(); ctx.translate(0, fy); ctx.scale(1, 0.18); ctx.translate(0, -fy);
-    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(fx - shoulder * 1.5, fy - shoulder * 1.5, shoulder * 3, shoulder * 3); ctx.restore();
+  // the floor: a faint line at the lowest hand or foot, with a soft shadow under every point that
+  // touches it, so a planted hand clearly rests on the ground
+  if (!dark) {
+    const pts = [15, 16, 27, 28, 31, 32].filter((i) => has(i) && vis(i) > 0.05).map(P);
+    if (pts.length) {
+      const fl = Math.max(...pts.map((q) => q[1])) + u * 0.45;
+      ctx.save(); ctx.globalAlpha = 1; ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(43,16,85,0.13)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(W * 0.06, fl); ctx.lineTo(W * 0.94, fl); ctx.stroke();
+      for (const q of pts) {
+        if (q[1] < fl - u * 2.6) continue;
+        const g = ctx.createRadialGradient(q[0], fl, 0, q[0], fl, u * 2.4);
+        g.addColorStop(0, "rgba(43,16,85,0.28)"); g.addColorStop(1, "rgba(43,16,85,0)");
+        ctx.save(); ctx.translate(0, fl); ctx.scale(1, 0.3); ctx.translate(0, -fl);
+        ctx.fillStyle = g; ctx.fillRect(q[0] - u * 2.5, fl - u * 2.5, u * 5, u * 5); ctx.restore();
+      }
+      ctx.restore();
+    }
   }
 
-  // legs (thigh, shin, foot), then arms (upper arm, forearm, hand), torso over the tops, head last
-  for (const [hip, knee, ankle, toe] of [[23, 25, 27, 31], [24, 26, 28, 32]]) {
-    limb(hip, knee, u * 1.15, u * 0.9);
-    limb(knee, ankle, u * 0.9, u * 0.62);
-    if (has(ankle, toe)) limb(ankle, toe, u * 0.62, u * 0.5, outline === INK ? INK : "#fff");   // foot
+  // Limbs are drawn back to front. With depth data (z, smaller is nearer the camera) a limb behind the
+  // body is lighter, a bit thinner and sits under the torso; a limb in front is drawn on top of it.
+  const zOf = (i) => (landmarks[i] && landmarks[i].length > 2 ? landmarks[i][2] : null);
+  const meanZ = (ids) => { const z = ids.map(zOf); return z.every((v) => v !== null && Number.isFinite(v)) ? z.reduce((a, b) => a + b, 0) / z.length : null; };
+  const torsoZ = meanZ([11, 12, 23, 24]);
+  const FAR = "#ff9fc0";
+  const chains = [];
+  for (const [hip, knee, ankle, toe] of [[23, 25, 27, 31], [24, 26, 28, 32]])
+    chains.push({ ids: [hip, knee, ankle], draw: (k, fill, ff) => {
+      limb(hip, knee, u * 1.15 * k, u * 0.9 * k, fill);
+      limb(knee, ankle, u * 0.9 * k, u * 0.62 * k, fill);
+      if (has(ankle, toe)) limb(ankle, toe, u * 0.62 * k, u * 0.5 * k, ff ? "#c9739b" : (outline === INK ? INK : "#fff"));   // foot
+    } });
+  for (const [sh, el, wr] of [[11, 13, 15], [12, 14, 16]])
+    chains.push({ ids: [sh, el, wr], draw: (k, fill, ff) => {
+      limb(sh, el, u * 0.95 * k, u * 0.75 * k, fill);
+      limb(el, wr, u * 0.75 * k, u * 0.55 * k, fill);
+      if (has(wr)) shape((e) => { ctx.beginPath(); ctx.arc(P(wr)[0], P(wr)[1], u * 0.62 * k + e, 0, Math.PI * 2); }, ff ? "#ffe3ee" : "#fff", alpha(wr));   // hand
+    } });
+  for (const c of chains) {
+    const z = meanZ(c.ids);
+    const dz = z !== null && torsoZ !== null && !dark ? ((z - torsoZ) * W) / Math.max(shoulder, 1) : 0;
+    c.far = dz > 0.25; c.front = dz < -0.25;
+    c.z = dz;
   }
-  for (const [sh, el, wr] of [[11, 13, 15], [12, 14, 16]]) {
-    limb(sh, el, u * 0.95, u * 0.75);
-    limb(el, wr, u * 0.75, u * 0.55);
-    if (has(wr)) shape((e) => { ctx.beginPath(); ctx.arc(P(wr)[0], P(wr)[1], u * 0.62 + e, 0, Math.PI * 2); }, "#fff", alpha(wr));   // hand
-  }
+  const paint = (c) => (c.far ? c.draw(0.86, FAR, true) : c.draw(1, limbFill, false));
+  chains.filter((c) => !c.front).sort((a, b) => b.z - a.z).forEach(paint);   // behind or level with the torso
+
   if (has(11, 12, 23, 24)) {   // a shaped torso: rounded shoulders, a waist, a flare to the hips
     const [ls, rs, rh, lh] = [11, 12, 24, 23].map(P);
     const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
@@ -116,10 +144,20 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
       ctx.closePath();
     };
     ctx.globalAlpha = alpha(11, 12, 23, 24);
-    body(); ctx.lineWidth = u * 1.1 + edge * 2; ctx.strokeStyle = outline; ctx.stroke();
-    body(); ctx.lineWidth = u * 1.1; ctx.strokeStyle = torsoFill; ctx.stroke();
-    body(); ctx.fillStyle = torsoFill; ctx.fill();
+    // seen edge-on (floor poses) the four points line up and the torso would collapse to a bar:
+    // use a plain rounded body instead, as thick as a real chest
+    const sm = mix(ls, rs, 0.5), hm = mix(lh, rh, 0.5);
+    const sx = hm[0] - sm[0], sy = hm[1] - sm[1], sl = Math.hypot(sx, sy) || 1, nx = -sy / sl, ny = sx / sl;
+    const across = Math.max(Math.abs((rs[0] - ls[0]) * nx + (rs[1] - ls[1]) * ny), Math.abs((rh[0] - lh[0]) * nx + (rh[1] - lh[1]) * ny));
+    if (across < u * 2.4) {
+      shape((e) => capsule(ctx, sm, hm, u * 1.7 + e, u * 1.45 + e), torsoFill, alpha(11, 12, 23, 24));
+    } else {
+      body(); ctx.lineWidth = u * 1.1 + edge * 2; ctx.strokeStyle = outline; ctx.stroke();
+      body(); ctx.lineWidth = u * 1.1; ctx.strokeStyle = torsoFill; ctx.stroke();
+      body(); ctx.fillStyle = torsoFill; ctx.fill();
+    }
   }
+  chains.filter((c) => c.front).sort((a, b) => b.z - a.z).forEach(paint);   // nearer than the torso: on top of it
   if (has(0) && vis(0) > 0.3) {
     let [hx, hy] = P(0);
     const r = Math.max(u * 1.45, 14);
@@ -250,7 +288,7 @@ export default function SkeletonCanvas({
         if (vis.length > 6) {
           const ys = vis.map((i) => landmarks[i][1]), xs = vis.map((i) => landmarks[i][0]);
           const y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
-          const bh = Math.max(y1 - y0 + 0.08, 0.2), bw = Math.max(x1 - x0 + 0.08, 0.2);
+          const bh = Math.max(y1 - y0 + 0.12, 0.2), bw = Math.max(x1 - x0 + 0.12, 0.2);
           const want = Math.max(0.55, Math.min(1.55, (0.86 * sh) / (bh * H * k0), (0.92 * sw) / (bw * W * k0)));
           cam.k += (want - cam.k) * 0.06;
           cam.cx += ((x0 + x1) / 2 - cam.cx) * 0.06;
