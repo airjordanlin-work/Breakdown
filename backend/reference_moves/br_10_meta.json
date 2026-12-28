@@ -173,5 +173,7 @@
   "source_fps": 60.0,
   "clip_start_s": 4.9,
   "duration_s": 3.0,
-  "original_frames": 640
+  "original_frames": 640,
+  "display_name": "Freeze",
+  "description": "Hold an upside-down pose with your hands on the floor."
 }

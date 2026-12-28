@@ -1,44 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { DEFAULT_SPEED, advance, durationOf, indexAt, mistakeIndex } from "../replayPlayback";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DEFAULT_SPEED, advance, durationOf, mistakePos, poseAt } from "../replayPlayback";
+import { drawGlowSkeleton, drawRing, fitView } from "../render/replayFigure";
 
-export const RING = "#ffc2ab";   // the coral "fix this" color, on a dark outline so it shows on any picture
+// How long (seconds) the ring stays around the mistake moment, each side. It marks a moment, not one frame.
+const RING_HOLD_S = 0.2;
+const CANVAS_W = 540;   // drawing size; CSS scales it to the stage
 
-// Draws one picture, mirrored like the live view (the backend's x is already in
-// that mirrored picture), with the ring on it when asked. Throws a short,
-// specific message when the picture cannot be shown.
-function paint(canvas, img, ring) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("This phone could not set up the replay screen.");
-  if (canvas.width !== img.naturalWidth) { canvas.width = img.naturalWidth; canvas.height = img.naturalHeight; }
-  ctx.save();
-  ctx.scale(-1, 1);
-  ctx.drawImage(img, -canvas.width, 0, canvas.width, canvas.height);
-  ctx.restore();
-  if (ring) {
-    ctx.beginPath();
-    ctx.arc(ring.x * canvas.width, ring.y * canvas.height, canvas.width * 0.07, 0, Math.PI * 2);
-    ctx.lineWidth = Math.max(3, canvas.width * 0.012);
-    ctx.save();
-    ctx.lineWidth += 5;
-    ctx.strokeStyle = "rgba(22, 21, 29, 0.75)";
-    ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle = RING;
-    ctx.stroke();
-  }
-}
-
-// Playback state for the replay. Pictures stay as small JPEG strings and only the
-// one on screen is decoded, then released, so a long clip never fills the phone's memory.
-export function useReplayPlayer(frames, fix, canvasRef) {
+// Playback state for the replay. The clip is body positions only (no camera pictures), kept in memory,
+// so a long clip is tiny and nothing that shows the dancer's face or room is stored.
+export function useReplayPlayer(frames, fix, aspect, canvasRef) {
   const duration = durationOf(frames);
-  const ringAt = mistakeIndex(frames, fix);
-  const [pos, setPos] = useState(0);        // what the slider and the picture follow
+  const ringAt = mistakePos(frames, fix);
+  const [pos, setPos] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(DEFAULT_SPEED);
   const [error, setError] = useState(null);
-  // The animation loop needs the latest exact position without restarting every frame,
-  // so it keeps it here and only publishes to `pos` when the picture changes.
+  // The animation loop needs the latest exact position without restarting every frame.
   const posRef = useRef(0);
 
   const seek = useCallback((p) => { posRef.current = p; setPos(p); }, []);
@@ -50,11 +27,10 @@ export function useReplayPlayer(frames, fix, canvasRef) {
     let raf = 0;
     let last = performance.now();
     const tick = (now) => {
-      const before = indexAt(frames, posRef.current);
       const step = advance(posRef.current, now - last, speed, duration);
       last = now;
       posRef.current = step.pos;
-      if (step.done || indexAt(frames, step.pos) !== before) setPos(step.pos);
+      setPos(step.pos);
       if (step.done) { setPlaying(false); return; }
       raf = requestAnimationFrame(tick);
     };
@@ -62,23 +38,27 @@ export function useReplayPlayer(frames, fix, canvasRef) {
     return () => cancelAnimationFrame(raf);
   }, [playing, speed, duration, frames]);
 
-  const index = indexAt(frames, pos);
+  // Canvas shape follows the camera picture so the figure keeps its proportions.
+  const size = useMemo(() => ({ w: CANVAS_W, h: Math.round(CANVAS_W / (aspect || 0.75)) }), [aspect]);
+  const view = useMemo(() => fitView(frames, aspect || 0.75, size.w, size.h), [frames, aspect, size]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (index < 0 || !canvas) return undefined;
-    const img = new Image();
-    img.onload = () => {
-      try {
-        paint(canvas, img, index === ringAt ? fix : null);
-        setError(null);
-      } catch (e) {
-        setError(e.message);
-      }
-    };
-    img.onerror = () => setError("Could not show this picture.");
-    img.src = `data:image/jpeg;base64,${frames[index].b64}`;
-    return () => { img.onload = null; img.onerror = null; img.src = ""; };   // free the decoded picture
-  }, [index, frames, fix, ringAt, canvasRef]);
+    if (!canvas) return;
+    try {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("This phone could not set up the replay screen.");
+      if (canvas.width !== size.w || canvas.height !== size.h) { canvas.width = size.w; canvas.height = size.h; }
+      ctx.clearRect(0, 0, size.w, size.h);
+      const pose = poseAt(frames, pos);
+      if (!pose) throw new Error("No body positions were recorded for this attempt.");
+      drawGlowSkeleton(ctx, pose, view);
+      if (fix && ringAt != null && Math.abs(pos - ringAt) <= RING_HOLD_S) drawRing(ctx, fix, view);
+      setError(null);
+    } catch (e) {
+      setError(e.message);
+    }
+  }, [pos, frames, fix, ringAt, view, size, canvasRef]);
 
   const togglePlay = () => {
     if (!playing && pos >= duration) seek(0);   // at the end, play starts over

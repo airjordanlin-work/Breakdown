@@ -1,13 +1,14 @@
 // Pure helpers for the replay player, kept apart from React so they can be checked
 // with plain node (see scripts/check-replay.mjs).
 
-// The speeds a dancer can pick, slowest first. Labels are plain words for kids.
+// The two speeds a dancer can pick, slowest first. Labels are plain words for kids.
 export const SPEEDS = [
-  { label: "SLOW", value: 0.25 },
-  { label: "HALF", value: 0.5 },
-  { label: "NORMAL", value: 1 },
+  { label: "SLOW", value: 0.4 },
+  { label: "PLAY", value: 1 },
 ];
-export const DEFAULT_SPEED = 0.5;
+export const DEFAULT_SPEED = 0.4;
+// Two pose samples further apart than this (seconds) are not blended: the figure holds still instead.
+export const MAX_BLEND_GAP_S = 0.5;
 // How far (seconds) the measured moment may be from a picture and still be marked on it.
 export const RING_WINDOW_S = 0.3;
 // A tab that was in the background resumes where it paused instead of jumping to the end.
@@ -55,4 +56,20 @@ export function mistakeIndex(frames, fix) {
 export function mistakePos(frames, fix) {
   const i = mistakeIndex(frames, fix);
   return i < 0 ? null : frames[i].t - frames[0].t;
+}
+
+// The pose to draw `pos` seconds into the clip: the two samples around it, blended by time so slow
+// motion looks smooth. Each sample is { t, lm, vis } (landmarks and their visibility).
+// Returns { lm, vis } or null for an empty clip.
+export function poseAt(frames, pos) {
+  const i = indexAt(frames, pos);
+  if (i < 0) return null;
+  const a = frames[i];
+  const b = frames[i + 1];
+  if (!b || b.t - a.t > MAX_BLEND_GAP_S || b.lm.length !== a.lm.length) return { lm: a.lm, vis: a.vis };
+  const k = Math.min(1, Math.max(0, (pos - (a.t - frames[0].t)) / (b.t - a.t)));
+  return {
+    lm: a.lm.map((p, n) => [p[0] + (b.lm[n][0] - p[0]) * k, p[1] + (b.lm[n][1] - p[1]) * k]),
+    vis: a.vis.map((v, n) => v + ((b.vis[n] ?? v) - v) * k),
+  };
 }

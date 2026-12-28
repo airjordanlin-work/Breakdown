@@ -173,5 +173,7 @@
   "source_fps": 60.0,
   "clip_start_s": 3.417,
   "duration_s": 3.0,
-  "original_frames": 640
+  "original_frames": 640,
+  "display_name": "Down to the floor",
+  "description": "Go from standing down to your hands on the floor."
 }

@@ -1,8 +1,8 @@
 import assert from "node:assert";
 import { framesBetween, KEEP_SECONDS, MAX_FRAMES, REPLAY_LEAD_S } from "../src/hooks/useFrameBuffer.js";
-import { durationOf, indexAt, advance, mistakePos, mistakeIndex, SPEEDS, DEFAULT_SPEED } from "../src/replayPlayback.js";
+import { durationOf, indexAt, advance, mistakePos, mistakeIndex, poseAt, SPEEDS, DEFAULT_SPEED, MAX_BLEND_GAP_S } from "../src/replayPlayback.js";
 
-const frames = [10, 10.5, 11, 11.5, 12].map((t) => ({ t, b64: "x" }));
+const frames = [10, 10.5, 11, 11.5, 12].map((t) => ({ t, lm: [[0.5, 0.5]], vis: [1] }));
 assert.equal(durationOf(frames), 2);
 assert.equal(durationOf([]), 0);
 assert.equal(indexAt(frames, 0), 0);
@@ -40,4 +40,15 @@ assert.equal(clip[0].t, 101);
 assert.equal(clip[clip.length - 1].t, long[299].t);
 assert.ok(mistakeIndex(clip, { t: 103 }) >= 0);
 assert.ok(MAX_FRAMES >= KEEP_SECONDS * 15);   // the buffer can hold what it promises
+// Two speeds only, named for kids in the UI: Slow and Play.
+assert.deepEqual(SPEEDS.map((s) => s.label), ["SLOW", "PLAY"]);
+
+// Poses blend by time between samples; a long gap holds the earlier pose instead.
+const pf = [{ t: 10, lm: [[0, 0]], vis: [1] }, { t: 10.2, lm: [[1, 0.5]], vis: [1] }, { t: 20, lm: [[9, 9]], vis: [1] }];
+const mid = poseAt(pf, 0.1).lm[0];
+assert.ok(Math.abs(mid[0] - 0.5) < 1e-9 && Math.abs(mid[1] - 0.25) < 1e-9);
+assert.deepEqual(poseAt(pf, 0).lm, [[0, 0]]);
+assert.deepEqual(poseAt(pf, 5).lm, [[1, 0.5]]);   // 9 s gap to the next sample: hold
+assert.ok(9 > MAX_BLEND_GAP_S);
+assert.equal(poseAt([], 1), null);
 console.log("replay ok");

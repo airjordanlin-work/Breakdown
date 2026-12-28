@@ -173,5 +173,7 @@
   "source_fps": 60.0,
   "clip_start_s": 3.217,
   "duration_s": 3.0,
-  "original_frames": 576
+  "original_frames": 576,
+  "display_name": "Toprock spin step",
+  "description": "Quick standing steps with a spin."
 }

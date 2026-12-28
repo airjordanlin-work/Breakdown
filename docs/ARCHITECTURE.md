@@ -12,7 +12,7 @@ flowchart LR
         Cam[Camera] --> UI[Session page]
         Mic[Hold-to-talk mic] --> UI
         UI --> Audio[Coach audio playback]
-        UI --> Mem[Recent frames kept in memory for replay]
+        UI --> Mem[Recent body positions kept in memory for replay]
     end
 
     subgraph Backend["Backend (FastAPI)"]
@@ -53,7 +53,7 @@ Live spoken cues are off by default. Cues during movement distract newer dancers
 
 An attempt is a stretch of scored reps that ends when the dancer pauses (`attempts.py`). When it ends, the backend builds a facts block from the scorer results and Haiku writes a short spoken debrief from it. The phone also gets a rep summary for the result card: what landed, what to fix, and where.
 
-REPLAY THE MISTAKE plays the frames around the newest miss, slowly, stops on it and circles the joint. The frames come from the phone's own memory and are never sent back to the server, which keeps raw video off the backend (privacy default, `CLAUDE.md` rule 7). Code: `frontend/src/components/ResultCard.jsx`, `ReplayOverlay.jsx`.
+REPLAY THE MISTAKE plays the body positions (pose landmarks) around the newest miss as a glowing skeleton, slowly, and circles the joint at the missed moment. The positions come from the phone's own memory and are never sent back to the server. No camera pictures are kept for the replay at all (privacy default, `CLAUDE.md` rule 7). Speeds are Slow and Play. Code: `frontend/src/components/ResultCard.jsx`, `ReplayOverlay.jsx`.
 
 PROPOSED: play, pause, speed and Try again controls on the replay (PR #66).
 

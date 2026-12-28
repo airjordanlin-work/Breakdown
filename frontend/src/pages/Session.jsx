@@ -69,7 +69,9 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
   // Result card for the attempt just finished; it clears when the next rep is scored.
   const [summary, setSummary] = useState(null);
   const frameBuf = useFrameBuffer();
-  const { recent: recentFrames, clear: clearFrames } = frameBuf;   // stable functions
+  const aspectRef = useRef(3 / 4);       // camera picture width over height, for drawing the replay
+  const lastSentT = useRef(0);           // capture time of the frame the backend is working on
+  const { recent: recentFrames, clear: clearFrames, add: addFrame } = frameBuf;   // stable functions
   const [replay, setReplay] = useState(null);   // { frames, fix } while the mistake replay is open
   const repsNow = useRef(0);
   useEffect(() => {
@@ -85,7 +87,7 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
   // Only an attempt with a located mistake gets a replay; a clean one has nothing to show.
   const replayable = replayFrames.length > 1 && missFix?.t != null;
   const openReplay = useCallback(
-    () => setReplay({ frames: replayFrames, fix: missFix ?? null }),
+    () => setReplay({ frames: replayFrames, fix: missFix ?? null, aspect: aspectRef.current }),
     [replayFrames, missFix],
   );
   const tryAgain = useCallback(() => {
@@ -201,7 +203,10 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
     }
     if (msg._rttMs !== undefined)       setLatencyMs(msg._rttMs);
     if (msg.imu) setImu(msg.imu);
-    if (msg.landmarks)                  setLandmarks(msg.landmarks);
+    if (msg.landmarks) {
+      setLandmarks(msg.landmarks);
+      if (msg.landmarks.length && lastSentT.current) addFrame(msg.landmarks, msg.visibility, lastSentT.current);
+    }
     if (msg.visibility)                 setVisibility(msg.visibility);
     setFraming((f) => nextFraming(f, msg.live_visibility));
     if (msg.ghost_bones)                setGhostBones(msg.ghost_bones);
@@ -215,7 +220,7 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
       repsNow.current = msg.stats.reps;
     }
     if (msg.score_result)               setScoreResult(msg.score_result);
-  }, [setLatestTurn]);
+  }, [setLatestTurn, addFrame]);
 
   // Browsers (iOS Safari above all) need a tap before they play sound, so try
   // to unlock on mount and on any tap, and show a SOUND button until it works.
@@ -237,7 +242,8 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
     setVoiceState("idle");   // a new socket starts with no turn running on the server
     sendRef.current?.({ type: "live_cues", on: liveCuesRef.current });
   }, []);
-  const { sendFrame, canSend, sendJson } = useWebSocket(sessionId, handleMessage, onWsOpen, playChunk);
+  const onFrameSent = useCallback((_b64, t) => { lastSentT.current = t; }, []);
+  const { sendFrame, canSend, sendJson } = useWebSocket(sessionId, handleMessage, onWsOpen, playChunk, onFrameSent);
   sendRef.current = sendJson;
   const toggleLiveCues = useCallback(() => {
     const next = !liveCuesRef.current;
@@ -310,9 +316,17 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
   // fps is now a ceiling, not a fixed rate. Backpressure in canSend() means the
   // real rate automatically matches how fast the backend can keep up.
   const { videoRef, canvasRef, startCapture, stopCapture, error: cameraError } =
-    useCamera(handleFrame, { fps: 30, maxWidth: 480, canSend: gatedCanSend, onReplayFrame: frameBuf.add });
+    useCamera(handleFrame, { fps: 30, maxWidth: 480, canSend: gatedCanSend });
 
   stopCaptureRef.current = stopCapture;
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return undefined;
+    const read = () => { if (v.videoWidth && v.videoHeight) aspectRef.current = v.videoWidth / v.videoHeight; };
+    read();
+    v.addEventListener("loadedmetadata", read);
+    return () => v.removeEventListener("loadedmetadata", read);
+  }, [videoRef]);
 
   useEffect(() => {
     const t = setTimeout(() => startCapture(), 800);
@@ -454,6 +468,7 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
         <ReplayOverlay
           frames={replay.frames}
           fix={replay.fix}
+          aspect={replay.aspect}
           moveName={displayName}
           onExplain={() => sendJson({ type: "explain_mistake" })}
           onClose={() => setReplay(null)}
