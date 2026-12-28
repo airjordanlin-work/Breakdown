@@ -173,5 +173,7 @@
   "source_fps": 60.0,
   "clip_start_s": 2.067,
   "duration_s": 3.0,
-  "original_frames": 640
+  "original_frames": 640,
+  "display_name": "Floor steps",
+  "description": "Quick steps low to the floor with your hands down."
 }

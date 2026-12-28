@@ -165,3 +165,15 @@ def test_br_01_is_named_cross_step():
     ref_dir = Path(__file__).resolve().parents[1] / "reference_moves"
     move = next(m for m in load_catalog(ref_dir) if m.id == "br_01")
     assert move.display_name == "Cross step"
+
+
+def test_shipped_moves_have_kid_friendly_names_and_own_descriptions():
+    # No move should show as "BR 03" or repeat the generic dataset sentence.
+    from pathlib import Path
+    ref_dir = Path(__file__).resolve().parents[1] / "reference_moves"
+    moves = load_catalog(ref_dir)
+    assert moves
+    for m in moves:
+        assert m.display_name != m.id.replace("_", " ").upper(), m.id
+        assert m.description and "AIST++" not in m.description, m.id
+    assert len({m.description for m in moves}) == len(moves)

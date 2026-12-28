@@ -8,14 +8,13 @@ const sentence = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 // moment, pick a speed, tap "Fix this" to jump to the mistake (the coach says what to change),
 // then try again. Nothing is uploaded.
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
-const SPEED_WORDS = { SLOW: "Slow", HALF: "Half", NORMAL: "Normal" };
+const SPEED_WORDS = { SLOW: "Slow", PLAY: "Play" };
 
-export default function ReplayOverlay({ frames, fix, moveName, onClose, onTryAgain, onExplain }) {
+export default function ReplayOverlay({ frames, fix, aspect, moveName, onClose, onTryAgain, onExplain }) {
   const canvasRef = useRef(null);
-  const { pos, duration, playing, speed, setSpeed, error, seek, setPlaying, togglePlay } =
-    useReplayPlayer(frames, fix, canvasRef);
+  const { pos, duration, playing, speed, setSpeed, error, seek, setPlaying } =
+    useReplayPlayer(frames, fix, aspect, canvasRef);
   const mistakeAt = mistakePos(frames, fix);
-  const atEnd = pos >= duration && !playing;
   const pct = duration ? Math.min(100, (pos / duration) * 100) : 0;
   const atMistake = mistakeAt != null && Math.abs(pos - mistakeAt) < 0.35;
   const showMistake = () => { setPlaying(false); seek(mistakeAt); onExplain?.(); };
@@ -55,15 +54,23 @@ export default function ReplayOverlay({ frames, fix, moveName, onClose, onTryAga
       </div>
 
       <div className="replay-chips">
-        <button type="button" className="chip" aria-pressed={!playing} onClick={togglePlay}
-          aria-label={playing ? "Pause" : atEnd ? "Play again" : "Play"}>
-          <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span> {playing ? "Pause" : atEnd ? "Again" : "Play"}
-        </button>
-        {SPEEDS.map((s) => (
-          <button key={s.label} type="button" className="chip" aria-pressed={speed === s.value} onClick={() => setSpeed(s.value)}>
-            {SPEED_WORDS[s.label] || sentence(s.label.toLowerCase())}
-          </button>
-        ))}
+        {SPEEDS.map((s) => {
+          const active = playing && speed === s.value;
+          const label = SPEED_WORDS[s.label] || sentence(s.label.toLowerCase());
+          // Tap a speed to watch at it; tap the one that is playing to pause.
+          const tap = () => {
+            if (active) { setPlaying(false); return; }
+            setSpeed(s.value);
+            if (!playing && pos >= duration) seek(0);
+            setPlaying(true);
+          };
+          return (
+            <button key={s.label} type="button" className="chip" aria-pressed={active} onClick={tap}
+              aria-label={active ? `Pause (playing ${label.toLowerCase()})` : `${label}`}>
+              <span aria-hidden="true">{active ? "Ⅱ" : "▶"}</span> {label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="replay-actions">

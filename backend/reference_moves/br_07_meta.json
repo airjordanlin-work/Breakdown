@@ -173,5 +173,7 @@
   "source_fps": 60.0,
   "clip_start_s": 6.167,
   "duration_s": 3.0,
-  "original_frames": 640
+  "original_frames": 640,
+  "display_name": "Drop and go",
+  "description": "Standing steps that dip down toward the floor, then come back up."
 }

@@ -178,5 +178,6 @@
   "features": [
     "hip_turn",
     "leg_reach"
-  ]
+  ],
+  "description": "A standing step where one foot crosses over the other. Keep it bouncy."
 }
