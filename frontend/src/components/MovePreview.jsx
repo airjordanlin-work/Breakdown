@@ -75,7 +75,7 @@ export default function MovePreview({ moveId, title, highlight = [], initialSpee
       const map = ([x, y]) => [x * unit + offX, y * unit + offY];
 
       const floorY = b.maxY * unit + offY + unit * 0.3;
-      ctx.strokeStyle = "#ffd23f";
+      ctx.strokeStyle = "#d7fa53";
       ctx.lineWidth = 6;
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -87,15 +87,15 @@ export default function MovePreview({ moveId, title, highlight = [], initialSpee
       if (view === "figure") {
         drawFigure(ctx, pose, map, unit);
       } else {
-        drawSkeleton(ctx, pose, bones, map, "#2b1055", 6, 1);
+        drawSkeleton(ctx, pose, bones, map, "#191820", 6, 1);
         const [hx, hy] = map(pose[0]);
-        ctx.fillStyle = "#2b1055";
+        ctx.fillStyle = "#191820";
         ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2); ctx.fill();
       }
       for (const i of highlightKey ? highlightKey.split(",").map(Number) : []) {
         if (!pose[i]) continue;
         const [jx, jy] = map(pose[i]);
-        ctx.strokeStyle = "#ff3d81";
+        ctx.strokeStyle = "#ff5a36";
         ctx.lineWidth = 5;
         ctx.setLineDash([8, 6]);
         ctx.beginPath(); ctx.arc(jx, jy, Math.max(10, unit * 0.45), 0, Math.PI * 2); ctx.stroke();

@@ -1,6 +1,6 @@
 // A small cheer for a clean attempt: 28 bits of paper in the brand colors fall once and are gone.
 // Plain spans and CSS, nothing to load. Hidden when the phone asks for reduced motion.
-const COLORS = ["#ff3d81", "#ffd23f", "#2b1055", "#00c389", "#ffffff"];
+const COLORS = ["#d7fa53", "#c8b9fa", "#191820", "#ffc2ab", "#7a5be0"];
 
 export default function Confetti() {
   return (

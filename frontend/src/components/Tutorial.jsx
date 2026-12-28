@@ -11,7 +11,7 @@ function markSeen() {
 }
 
 // Three hand-drawn pictures, in the brand colors.
-const INK = "#2b1055", PINK = "#ff3d81", YEL = "#ffd23f";
+const INK = "#191820", PINK = "#7a5be0", YEL = "#d7fa53";
 const art = {
   phone: (
     <svg viewBox="0 0 200 160" aria-hidden="true">

@@ -7,8 +7,8 @@ import { useEffect, useState } from "react";
 const TIER_COLOR = {
   "rock solid": "#00c389",
   steady:       "#00c389",
-  shaky:        "#ffd23f",
-  unstable:     "#ff3d81",
+  shaky:        "#ffb81c",
+  unstable:     "#ff5a36",
 };
 const LIMB = { wrist: "arm", leg: "legs" };
 const RESULT_MS = 3500;
@@ -26,7 +26,7 @@ export default function FreezeMeter({ live, result }) {
   const data = live || shown;
   if (!data) return null;
 
-  const color = TIER_COLOR[data.tier] || "#6b4fa0";
+  const color = TIER_COLOR[data.tier] || "#53505a";
   const wobbly = data.tier === "shaky" || data.tier === "unstable";
 
   return (

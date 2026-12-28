@@ -15,7 +15,7 @@ const CONNECTIONS = [
 
 // Light screen (the phone): cream page, ink bones with a yellow core. The second screen
 // (mirror, on a dark page) passes `dark` and gets a light skeleton instead.
-const OK = "#00c389", MID = "#ffd23f", BAD = "#ff3d81", PINK = "#ff3d81", INK = "#2b1055", CREAM = "#fff4d6";
+const OK = "#2fbf71", MID = "#ffb81c", BAD = "#ff5a36", PINK = "#c8b9fa", LIME = "#d7fa53", INK = "#191820", CREAM = "#f9f6ee";
 const JOINT_COLOR = (v) => v >= 0.7 ? OK : v >= 0.4 ? MID : BAD;
 const LINE_ALPHA = (va, vb) => {
   const avg = (va + vb) / 2;
@@ -25,8 +25,8 @@ const LINE_ALPHA = (va, vb) => {
 function drawBackground(ctx, W, H, dark) {
   ctx.fillStyle = dark ? "#060608" : CREAM;
   ctx.fillRect(0, 0, W, H);
-  if (dark) return;
-  // two soft paint blobs, like the other screens
+  // flat paper color, like the other screens
+  return;
   for (const [x, y, r, c] of [[W * 0.95, H * 0.08, W * 0.5, "255,210,63"], [W * 0.02, H * 0.72, W * 0.42, "255,179,207"]]) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(${c},0.9)`); g.addColorStop(0.7, `rgba(${c},0.55)`); g.addColorStop(1, `rgba(${c},0)`);
@@ -59,7 +59,7 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
   const alpha = (...ids) => Math.max(floorA, Math.min(...ids.map((i) => LINE_ALPHA(vis(i), vis(i)))));
   const outline = dark ? "#060608" : INK;
   const limbFill = dark ? "#ffffff" : PINK;
-  const torsoFill = dark ? "#d8d8d8" : MID;
+  const torsoFill = dark ? "#d8d8d8" : LIME;
   const shoulder = has(11, 12) ? Math.hypot(P(11)[0] - P(12)[0], P(11)[1] - P(12)[1]) : W * 0.2;
   const u = Math.min(Math.max(shoulder * 0.19, 7), 26);   // base radius of a limb
   const edge = 3.5;
@@ -83,12 +83,12 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
     if (pts.length) {
       const fl = Math.max(...pts.map((q) => q[1])) + u * 0.45;
       ctx.save(); ctx.globalAlpha = 1; ctx.lineCap = "round";
-      ctx.strokeStyle = "rgba(43,16,85,0.13)"; ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(25,24,32,0.13)"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(W * 0.06, fl); ctx.lineTo(W * 0.94, fl); ctx.stroke();
       for (const q of pts) {
         if (q[1] < fl - u * 2.6) continue;
         const g = ctx.createRadialGradient(q[0], fl, 0, q[0], fl, u * 2.4);
-        g.addColorStop(0, "rgba(43,16,85,0.28)"); g.addColorStop(1, "rgba(43,16,85,0)");
+        g.addColorStop(0, "rgba(25,24,32,0.28)"); g.addColorStop(1, "rgba(25,24,32,0)");
         ctx.save(); ctx.translate(0, fl); ctx.scale(1, 0.3); ctx.translate(0, -fl);
         ctx.fillStyle = g; ctx.fillRect(q[0] - u * 2.5, fl - u * 2.5, u * 5, u * 5); ctx.restore();
       }
@@ -101,19 +101,19 @@ function drawSkeleton(ctx, W, H, landmarks, visibility, dark) {
   const zOf = (i) => (landmarks[i] && landmarks[i].length > 2 ? landmarks[i][2] : null);
   const meanZ = (ids) => { const z = ids.map(zOf); return z.every((v) => v !== null && Number.isFinite(v)) ? z.reduce((a, b) => a + b, 0) / z.length : null; };
   const torsoZ = meanZ([11, 12, 23, 24]);
-  const FAR = "#ff9fc0";
+  const FAR = "#e4dcfc";
   const chains = [];
   for (const [hip, knee, ankle, toe] of [[23, 25, 27, 31], [24, 26, 28, 32]])
     chains.push({ ids: [hip, knee, ankle], draw: (k, fill, ff) => {
       limb(hip, knee, u * 1.15 * k, u * 0.9 * k, fill);
       limb(knee, ankle, u * 0.9 * k, u * 0.62 * k, fill);
-      if (has(ankle, toe)) limb(ankle, toe, u * 0.62 * k, u * 0.5 * k, ff ? "#c9739b" : (outline === INK ? INK : "#fff"));   // foot
+      if (has(ankle, toe)) limb(ankle, toe, u * 0.62 * k, u * 0.5 * k, ff ? "#8d7bd1" : (outline === INK ? INK : "#fff"));   // foot
     } });
   for (const [sh, el, wr] of [[11, 13, 15], [12, 14, 16]])
     chains.push({ ids: [sh, el, wr], draw: (k, fill, ff) => {
       limb(sh, el, u * 0.95 * k, u * 0.75 * k, fill);
       limb(el, wr, u * 0.75 * k, u * 0.55 * k, fill);
-      if (has(wr)) shape((e) => { ctx.beginPath(); ctx.arc(P(wr)[0], P(wr)[1], u * 0.62 * k + e, 0, Math.PI * 2); }, ff ? "#ffe3ee" : "#fff", alpha(wr));   // hand
+      if (has(wr)) shape((e) => { ctx.beginPath(); ctx.arc(P(wr)[0], P(wr)[1], u * 0.62 * k + e, 0, Math.PI * 2); }, ff ? "#f4f0ff" : "#fff", alpha(wr));   // hand
     } });
   for (const c of chains) {
     const z = meanZ(c.ids);
@@ -191,7 +191,7 @@ function drawGhost(ctx, W, H, ghostBones, anchor, aligned) {
     hip_cy * H + by * scale * W,
   ];
 
-  const color = aligned ? "rgba(0,195,137," : "rgba(255,61,129,";
+  const color = aligned ? "rgba(47,191,113," : "rgba(255,90,54,";
   const alpha = aligned ? 0.9 : 0.75;
 
   for (const [x1,y1,x2,y2] of ghostBones) {
@@ -210,7 +210,7 @@ function drawGhost(ctx, W, H, ghostBones, anchor, aligned) {
       if (seen.has(k)) continue; seen.add(k);
       const [px,py] = toPixel(bx,by);
       ctx.beginPath(); ctx.arc(px,py,7,0,Math.PI*2);
-      ctx.fillStyle="rgba(43,16,85,0.55)"; ctx.fill();
+      ctx.fillStyle="rgba(25,24,32,0.55)"; ctx.fill();
       ctx.beginPath(); ctx.arc(px,py,4,0,Math.PI*2);
       ctx.fillStyle=`${color}0.75)`; ctx.fill();
     }
@@ -239,10 +239,10 @@ function drawStage(ctx, W, H, top, bottom, title) {
     ctx.save();
     ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.clip();
     const size = 20;
-    ctx.font = `800 ${size}px Baloo, Fredoka, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `800 ${size}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const label = title.toUpperCase(), tw = Math.min(ctx.measureText(label).width + 28, w - 24);
     ctx.beginPath(); ctx.roundRect(x + w / 2 - tw / 2, y + h - 38, tw, 28, 14);
-    ctx.fillStyle = "rgba(255,210,63,0.9)"; ctx.fill();
+    ctx.fillStyle = "rgba(215,250,83,0.95)"; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = INK; ctx.fillText(label, x + w / 2, y + h - 24, tw - 16);
     ctx.restore();

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-const TC = { Perfect: "#00c389", Close: "#ffd23f", Miss: "#ff3d81" };
+const TC = { Perfect: "#0a7a4f", Close: "#8a6a00", Miss: "#d63a1f" };
 const TIER_WORDS = { Perfect: "On point", Close: "Close", Miss: "Work on it" };
 export default function KeyframeFlash({ result, onDone }) {
   useEffect(() => { const t = setTimeout(onDone, 2500); return () => clearTimeout(t); }, [result, onDone]);

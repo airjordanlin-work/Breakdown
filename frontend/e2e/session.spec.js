@@ -31,8 +31,14 @@ async function fakeCoach(page, { onMessage } = {}) {
   return { sent, push: (m) => route.send(JSON.stringify(m)) };
 }
 
-async function startSession(page) {
+// The start screen comes first; "Let's go" opens the move picker, where Start begins practice.
+async function openPicker(page) {
   await page.goto("/");
+  await page.getByRole("button", { name: /let's go/i }).click();
+}
+
+async function startSession(page) {
+  await openPicker(page);
   await page.getByRole("button", { name: /start practice/i }).click();
   // The start countdown covers the screen for a few seconds; tapping it skips it.
   await page.getByRole("dialog", { name: "Get ready" }).click();
@@ -45,7 +51,7 @@ test("no pose frames are sent during the countdown", async ({ page }) => {
   await page.routeWebSocket(/\/api\/ws\/[^/]+$/, (ws) => {
     ws.onMessage((raw) => { if (typeof raw === "string" && JSON.parse(raw).type === "frame") frames += 1; });
   });
-  await page.goto("/");
+  await openPicker(page);
   await page.getByRole("button", { name: /start practice/i }).click();
   await expect(page.getByRole("dialog", { name: "Get ready" })).toBeVisible();
   await page.waitForTimeout(2500);
@@ -54,7 +60,7 @@ test("no pose frames are sent during the countdown", async ({ page }) => {
 
 test("a start countdown shows first and ends by itself", async ({ page }) => {
   await fakeCoach(page);
-  await page.goto("/");
+  await openPicker(page);
   await page.getByRole("button", { name: /start practice/i }).click();
   const count = page.getByRole("dialog", { name: "Get ready" });
   await expect(count).toBeVisible();
@@ -156,7 +162,7 @@ test("caption, result card and missing-audio note show up", async ({ page }) => 
     went_well: ["hips"], fix: { joint: "left knee", fix: "straighten", checkpoint: 2, of: 4 },
   });
   const card = page.getByRole("dialog", { name: "Result of your last attempt" });
-  await expect(card).toContainText("3 of 5");
+  await expect(card).toContainText(/3\s*of\s*5/);
   await expect(card).toContainText(/straighten left knee/i);
 });
 
@@ -165,20 +171,42 @@ test("an all-clean attempt gets a cheer", async ({ page }) => {
   await startSession(page);
   coach.push({ type: "rep_summary", move: "cross step", reps: 4, clean_reps: 4, best_streak: 4, went_well: ["hips"], fix: null });
   const card = page.getByRole("dialog", { name: "Result of your last attempt" });
-  await expect(card).toContainText("4 of 4");
+  await expect(card).toContainText(/4\s*of\s*4/);
   await expect(card).toContainText(/all clean/i);
-  await expect(card.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Go again" })).toBeVisible();
 });
 
-test("first screen shows the wordmark and a start button that does not cover the picked move", async ({ page }) => {
+test("start screen shows the wordmark and a big Let's go button", async ({ page }) => {
   await fakeCoach(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Breakdown" })).toBeVisible();
+  const go = page.getByRole("button", { name: /let's go/i });
+  const box = await go.boundingBox();
+  const vp = page.viewportSize();
+  expect(box.height).toBeGreaterThanOrEqual(56);
+  expect(box.y + box.height).toBeLessThanOrEqual(vp.height);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
+  await expect(page.getByRole("img", { name: /one-handed freeze/i })).toBeVisible();
+});
+
+test("picker: levels, move cards and a start button that stays on screen", async ({ page }) => {
+  await fakeCoach(page);
+  await openPicker(page);
+  await expect(page.getByRole("heading", { name: "Pick a move" })).toBeVisible();
+  const levels = page.getByRole("group", { name: "Choose a level" }).getByRole("button");
+  await expect(levels).toHaveText(["Starter", "Groover", "Pro"]);
+  // every tap target is at least 48px
+  for (const el of await levels.all()) expect((await el.boundingBox()).height).toBeGreaterThanOrEqual(48);
+  const cards = page.locator(".move-item");
+  expect(await cards.count()).toBeGreaterThan(0);
+  expect((await cards.first().boundingBox()).height).toBeGreaterThanOrEqual(72);
+  await expect(page.locator(".move-item.selected")).toHaveCount(1);
   const start = await page.getByRole("button", { name: /start practice/i }).boundingBox();
   const vp = page.viewportSize();
   expect(start.y + start.height).toBeLessThanOrEqual(vp.height);
-  expect(start.x).toBeGreaterThanOrEqual(0);
-  expect(start.x + start.width).toBeLessThanOrEqual(vp.width);
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("button", { name: /let's go/i })).toBeVisible();
 });
 
 test("coach voice off is shown", async ({ page }) => {
@@ -247,7 +275,7 @@ test("first launch shows a three-step tutorial once, and it can be skipped", asy
   await tut.getByRole("button", { name: "Let's go!" }).click();
   await expect(tut).toBeHidden();
   await page.goto("/");   // seen: it does not come back by itself
-  await expect(page.getByRole("button", { name: /start practice/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /let's go/i })).toBeVisible();
   await expect(page.getByRole("dialog", { name: "How it works" })).toBeHidden();
   // but it can be opened again and skipped
   await page.getByRole("button", { name: "How it works" }).click();

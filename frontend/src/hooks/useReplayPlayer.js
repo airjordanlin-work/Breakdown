@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_SPEED, advance, durationOf, indexAt, mistakeIndex } from "../replayPlayback";
 
-export const RING = "#ff2d2d";
+export const RING = "#ffc2ab";   // the coral "fix this" color, on a dark outline so it shows on any picture
 
 // Draws one picture, mirrored like the live view (the backend's x is already in
 // that mirrored picture), with the ring on it when asked. Throws a short,
@@ -18,6 +18,11 @@ function paint(canvas, img, ring) {
     ctx.beginPath();
     ctx.arc(ring.x * canvas.width, ring.y * canvas.height, canvas.width * 0.07, 0, Math.PI * 2);
     ctx.lineWidth = Math.max(3, canvas.width * 0.012);
+    ctx.save();
+    ctx.lineWidth += 5;
+    ctx.strokeStyle = "rgba(22, 21, 29, 0.75)";
+    ctx.stroke();
+    ctx.restore();
     ctx.strokeStyle = RING;
     ctx.stroke();
   }

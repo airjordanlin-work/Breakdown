@@ -454,6 +454,7 @@ export default function Session({ sessionId, moveLabel = "", onEnd }) {
         <ReplayOverlay
           frames={replay.frames}
           fix={replay.fix}
+          moveName={displayName}
           onExplain={() => sendJson({ type: "explain_mistake" })}
           onClose={() => setReplay(null)}
           onTryAgain={tryAgain}
