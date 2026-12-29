@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
 // Caption sizes in px. The coach's spoken words always show as text (NFR-17);
-// the dancer picks a size with the TEXT S/M/L button in the session bar.
-export const CAPTION_SIZES = [16, 22, 30];
+// the dancer picks a size in the session menu.
+export const CAPTION_SIZES = [24, 30, 38];
 
 export default function CoachCue({ cue, size = CAPTION_SIZES[0] }) {
   const [visible, setVisible] = useState(false);
@@ -13,17 +13,17 @@ export default function CoachCue({ cue, size = CAPTION_SIZES[0] }) {
     setDisplayed(cue);
     setVisible(true);
     const t = setTimeout(() => setVisible(false), 5000);
-    return () => clearTimeout(t);
+    // after the fade, remove it so a hidden caption never takes up room
+    const t2 = setTimeout(() => setDisplayed(""), 5600);
+    return () => { clearTimeout(t); clearTimeout(t2); };
   }, [cue]);
 
   if (!displayed) return null;
 
   return (
-    <div className="coach-cue" aria-live="polite" style={{
-      fontSize:   size,
-      opacity:    visible ? 1 : 0,
-    }}>
-      {displayed.toUpperCase()}
+    <div className="bubble coach-cue" aria-live="polite" style={{ opacity: visible ? 1 : 0 }}>
+      <small>Coach</small>
+      <span style={{ fontSize: size }}>{displayed}</span>
     </div>
   );
 }

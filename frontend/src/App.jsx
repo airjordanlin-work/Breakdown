@@ -7,9 +7,9 @@ import { useSession } from "./hooks/useSession";
 const isViewer = () => window.location.pathname.replace(/\/+$/, "") === "/view";
 
 export default function App() {
-  const { sessionId, startSession, endSession } = useSession();
+  const { sessionId, moveLabel, startSession, endSession } = useSession();
   if (isViewer()) return <Viewer />;
   return sessionId
-    ? <Session sessionId={sessionId} onEnd={endSession} />
+    ? <Session sessionId={sessionId} moveLabel={moveLabel} onEnd={endSession} />
     : <MoveLibrary onStart={startSession} />;
 }

@@ -1,0 +1,141 @@
+/* Breakdown brand: cream page, ink outlines, pink and yellow accents, rounded
+   Fredoka text, Baloo 2 for the graffiti wordmark. Hype style, toned down.
+   Level colors are for level chips only (--lv-*). */
+
+@font-face { font-family: Fredoka; font-weight: 400; font-display: swap; src: url(/fonts/fredoka-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Fredoka; font-weight: 600; font-display: swap; src: url(/fonts/fredoka-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Fredoka; font-weight: 700; font-display: swap; src: url(/fonts/fredoka-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Baloo; font-weight: 800; font-display: swap; src: url(/fonts/baloo-2-latin-800-normal.woff2) format("woff2"); }
+
+:root {
+  --bg: #fff4d6;
+  --ink: #2b1055;
+  --pink: #ff3d81;
+  --pink-dark: #b3175a;
+  --pink-btn: #d91460;   /* pink for filled buttons: white text on it passes 4.5:1 */
+  --pink-text: #c2185b;  /* pink for small labels on white */
+  /* one type scale and one spacing scale for every screen */
+  --t-xs: 14px; --t-sm: 16px; --t-md: 18px; --t-lg: 22px; --t-xl: 28px; --t-2xl: 36px;
+  --s-1: 8px; --s-2: 12px; --s-3: 16px; --s-4: 24px;
+  --r-card: 26px;
+  --r-pill: 999px;
+  --line: 3px;           /* every outline */
+  --yellow: #ffd23f;
+  --soft: #6b4fa0;
+  --ok: #00c389;
+  --lv-starter: #00c389;
+  --lv-groover: #7b3fe4;
+  --lv-pro: #ff8a00;
+  --font: Fredoka, "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-logo: Baloo, Fredoka, system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); }
+body { color: var(--ink); font-family: var(--font); overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+button { font-family: var(--font); color: inherit; }
+:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+
+/* Buttons: pill with an ink outline and a hard offset shadow, pressed on tap. */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 68px; padding: 0 24px; width: 100%;
+  background: var(--pink-btn); color: #fff; border: var(--line) solid var(--ink); border-radius: var(--r-pill);
+  box-shadow: 0 6px 0 var(--ink); font-weight: 700; font-size: 26px; cursor: pointer;
+  touch-action: manipulation; transition: transform 0.08s, box-shadow 0.08s;
+}
+.btn:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+.btn:disabled { opacity: 0.55; cursor: progress; }
+.btn.sec { background: #fff; color: var(--ink); font-size: 22px; min-height: 60px; }
+.btn.small { width: auto; min-height: 52px; font-size: 18px; padding: 0 20px; box-shadow: 0 4px 0 var(--ink); border-radius: 26px; }
+.btn.small:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn.yellow { background: var(--yellow); color: var(--ink); }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  min-height: 48px; padding: 0 16px; background: #fff; color: var(--ink);
+  border: var(--line) solid var(--ink); border-radius: var(--r-pill); box-shadow: 0 4px 0 var(--ink);
+  font-weight: 700; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pill.yellow { background: var(--yellow); }
+.pill.ink { background: var(--ink); color: #fff; }
+.round {
+  width: 50px; height: 50px; border-radius: 50%; flex: none; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff; border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); cursor: pointer;
+}
+
+
+/* Anything written over the camera sits in one of these: solid, never bare text. */
+.bubble {
+  background: #fff; color: var(--ink); border: var(--line) solid var(--ink); border-radius: var(--r-card);
+  padding: 12px 16px; font-weight: 600; font-size: 20px; line-height: 1.25;
+  box-shadow: 0 5px 0 var(--ink); overflow-wrap: anywhere;
+}
+.bubble.yellow { background: var(--yellow); }
+.bubble small {
+  display: block; font-size: 14px; font-weight: 700; letter-spacing: 0.6px;
+  text-transform: uppercase; color: var(--pink-text); margin-bottom: 2px;
+}
+.bubble.yellow small { color: var(--ink); }
+
+/* Switch rows (used in the menu) */
+.sw { position: relative; width: 56px; height: 32px; flex: none; border-radius: 16px; background: #ddd2f0; border: 3px solid var(--ink); }
+.sw::after { content: ""; position: absolute; top: 1px; left: 1px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); transition: left 0.12s; }
+[aria-pressed="true"] > .sw { background: var(--pink-btn); }
+[aria-pressed="true"] > .sw::after { left: 25px; }
+
+/* Drip wordmark: pink fill, ink outline and shadow, three drips. Size it with font-size. */
+.logo {
+  position: relative; display: inline-block; font-family: var(--font-logo); font-weight: 800;
+  text-transform: uppercase; color: var(--pink); letter-spacing: 1px; line-height: 1;
+  paint-order: stroke fill; -webkit-text-stroke: 0.2em var(--ink); text-shadow: 0.1em 0.12em 0 var(--ink);
+  transform: rotate(-4deg); margin: 0; user-select: none;
+}
+.logo i {
+  position: absolute; top: 0.9em; width: 0.17em; background: var(--pink);
+  border: 0.05em solid var(--ink); border-top: 0; border-radius: 0 0 0.12em 0.12em;
+  -webkit-text-stroke: 0; text-shadow: none;
+}
+.logo i:nth-of-type(1) { left: 0.4em; height: 0.45em; }
+.logo i:nth-of-type(2) { left: 2.55em; height: 0.28em; }
+.logo i:nth-of-type(3) { left: 3.9em; height: 0.55em; }
+
+/* Spray-paint blobs behind screens */
+.spray { position: absolute; border-radius: 50%; pointer-events: none; filter: blur(0.5px); }
+.spray.y { background: radial-gradient(circle, #ffd23f 55%, #ffd23f00 72%); }
+.spray.p { background: radial-gradient(circle, #ffb3cf 55%, #ffb3cf00 72%); }
+
+/* Press feedback, the same everywhere: the button sinks onto its shadow. */
+.btn, .pill, .round, .talk-btn, .move-item, .picker button, .stage-controls button, .menu-row, .note-btn { -webkit-tap-highlight-color: transparent; }
+button.pill:active, .round:active, .picker button:active, .stage-controls button:active, .move-item:active, .note-btn:active {
+  transform: translateY(3px); box-shadow: 0 1px 0 var(--ink);
+}
+.talk-btn:active:not(:disabled) { transform: translateY(5px) scale(0.97); box-shadow: 0 2px 0 var(--ink); }
+.menu-row:active:not(:disabled) { opacity: 0.7; }
+
+/* Screens ease in instead of snapping. */
+@keyframes pop-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.library, .sess-root { animation: fade-in 0.25s ease-out; }
+.result, .replay, .demo, .countdown, .menu-sheet { animation: pop-in 0.22s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+  * { transition: none !important; animation: none !important; }
+}
+
+/* A quiet note: small, calm, never red or yellow. For things that are not errors. */
+.quiet-pill {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; flex-wrap: wrap;
+  min-height: 32px; padding: 4px 12px; border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.82); color: var(--soft); border: 2px solid rgba(43, 16, 85, 0.25);
+  font-family: var(--font); font-weight: 600; font-size: var(--t-xs); line-height: 1.2;
+}
+.quiet-pill.tappable { min-height: 44px; cursor: pointer; }
+.quiet-pill .why { flex-basis: 100%; font-weight: 400; margin: 0; text-transform: none; letter-spacing: 0; color: var(--ink); opacity: 0.8; }
+
+/* small motion on key moments, all under 300 ms */
+@keyframes tick-pop { from { transform: scale(1.35); opacity: 0.2; } to { transform: scale(1); opacity: 1; } }
+@keyframes sticker-pop { 0% { transform: scale(0) rotate(-20deg); } 70% { transform: scale(1.15) rotate(14deg); } 100% { transform: scale(1) rotate(10deg); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }

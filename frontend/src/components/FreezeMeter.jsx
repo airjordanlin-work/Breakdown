@@ -5,22 +5,13 @@ import { useEffect, useState } from "react";
 // After: a result card for a few seconds.
 
 const TIER_COLOR = {
-  "rock solid": "#4cff4c",
-  steady:       "#b6ff4c",
-  shaky:        "#ffc14c",
-  unstable:     "#ff4c4c",
+  "rock solid": "#00c389",
+  steady:       "#00c389",
+  shaky:        "#ffd23f",
+  unstable:     "#ff3d81",
 };
-const LIMB = { wrist: "ARM", leg: "LEGS" };
+const LIMB = { wrist: "arm", leg: "legs" };
 const RESULT_MS = 3500;
-
-function Bar({ value, color }) {
-  return (
-    <div style={{ height: 3, background: "#111", marginTop: 8 }}>
-      <div style={{ height: "100%", width: `${value}%`, background: color,
-        transition: "width 0.2s" }} />
-    </div>
-  );
-}
 
 export default function FreezeMeter({ live, result }) {
   const [shown, setShown] = useState(null);
@@ -35,33 +26,20 @@ export default function FreezeMeter({ live, result }) {
   const data = live || shown;
   if (!data) return null;
 
-  const color = TIER_COLOR[data.tier] || "#888";
+  const color = TIER_COLOR[data.tier] || "#6b4fa0";
   const wobbly = data.tier === "shaky" || data.tier === "unstable";
 
   return (
-    <div className="freeze-meter" style={{
-      position: "absolute", top: 20, left: "50%", transform: "translateX(-50%)",
-      background: "rgba(6,6,8,0.92)", border: `1px solid ${color}55`,
-      padding: "12px 20px", minWidth: 220, textAlign: "center",
-      pointerEvents: "none",
-    }}>
-      <div style={{ fontSize: 9, letterSpacing: "0.25em", color: "#555" }}>
-        {live ? "HOLDING FREEZE" : "FREEZE"}
-      </div>
-      <div style={{ fontSize: 26, letterSpacing: "0.05em", color }}>
-        {live ? `${data.duration_s.toFixed(1)}S` : data.tier.toUpperCase()}
-      </div>
-      <div style={{ fontSize: 10, letterSpacing: "0.15em", color: "#888" }}>
-        {live
-          ? `STABILITY ${data.stability}`
-          : `${data.duration_s.toFixed(1)}S · STABILITY ${data.stability}`}
+    <div className="bubble freeze-meter">
+      <small>{live ? "Holding freeze" : "Freeze"}</small>
+      <div className="flash-title">{live ? `${data.duration_s.toFixed(1)}s` : data.tier}</div>
+      <div className="flash-off">
+        {live ? `Stability ${data.stability}` : `${data.duration_s.toFixed(1)}s · stability ${data.stability}`}
       </div>
       {!live && wobbly && data.shakiest && (
-        <div style={{ fontSize: 10, letterSpacing: "0.15em", color, marginTop: 4 }}>
-          SHAKIEST: {LIMB[data.shakiest] || data.shakiest.toUpperCase()}
-        </div>
+        <div className="flash-off">Shakiest: {LIMB[data.shakiest] || data.shakiest}</div>
       )}
-      <Bar value={data.stability} color={color} />
+      <div className="meter"><i style={{ width: `${data.stability}%`, background: color }} /></div>
     </div>
   );
 }

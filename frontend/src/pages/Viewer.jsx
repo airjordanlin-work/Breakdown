@@ -99,7 +99,7 @@ export default function Viewer() {
       <div className="viewer-main">
         <div className="viewer-stage">
           {showCamera && picture && <img className="viewer-camera" src={picture} alt="" />}
-          <SkeletonCanvas {...frame} mirror clear={showCamera && !!picture} />
+          <SkeletonCanvas {...frame} mirror dark clear={showCamera && !!picture} />
           <ResultCard summary={summary} big />
           <DemoOverlay key={demo?._n} demo={demo} onClose={closeDemo} />
         </div>

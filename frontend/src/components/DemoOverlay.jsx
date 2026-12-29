@@ -15,28 +15,17 @@ export default function DemoOverlay({ demo, onClose }) {
 
   if (!demo) return null;
   return (
-    <div role="dialog" aria-label={`Demo of ${demo.move_name}`} style={{
-      position: "absolute", inset: 0, zIndex: 5,
-      background: "rgba(6,6,8,0.92)",
-      display: "flex", flexDirection: "column", padding: 12, gap: 8,
-    }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center",
-        fontSize: 11, letterSpacing: "0.2em", color: "#ffc14c" }}>
-        <span>
-          DEMO · {demo.move_name}{demo.focus ? ` · WATCH THE ${demo.focus.toUpperCase()}` : ""}
-        </span>
-        <button type="button" onClick={onClose} style={{
-          background: "transparent", border: "1px solid #2a2a2a", color: "#aaa",
-          padding: "4px 12px", fontFamily: "'Anton',sans-serif",
-          fontSize: 10, letterSpacing: "0.15em", cursor: "pointer",
-        }}>
-          CLOSE
-        </button>
+    <div role="dialog" aria-label={`Demo of ${demo.move_name}`} className="demo">
+      <div className="demo-top">
+        <span className="pill yellow">Demo · {demo.move_name}</span>
+        <button type="button" className="pill" onClick={onClose}>Close</button>
       </div>
-      <div className="library demo-stage" style={{ flex: 1, minHeight: 0 }}>
+      {demo.focus && <div className="bubble demo-focus"><small>Look here</small>Watch the {demo.focus}</div>}
+      <div className="library demo-stage">
         <MovePreview moveId={demo.move_id} title={demo.move_name}
-          highlight={demo.highlight} initialSpeed={demo.speed} />
+          highlight={demo.highlight} initialSpeed={demo.speed} compact />
       </div>
+      <button type="button" className="btn" onClick={onClose}>My turn!</button>
     </div>
   );
 }
