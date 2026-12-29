@@ -15,13 +15,13 @@
 const J = { NOSE: 0, LSH: 1, RSH: 2, LEL: 3, REL: 4, LWR: 5, RWR: 6,
             LHIP: 7, RHIP: 8, LKN: 9, RKN: 10, LAN: 11, RAN: 12, NECK: 13 };
 
-// Same look as the live mannequin: pink limbs, yellow torso, white face, ink outline.
+// Same look as the live mannequin: lavender limbs, lime torso, ink outline.
 // The far side is a lighter tint so overlapping limbs still read.
 export const LOOK = {
-  body: "#ff3d81",
-  far:  "#ff9fc0",
-  torso: "#ffd23f",
-  ink: "#2b1055",
+  body: "#c8b9fa",
+  far:  "#e4dcfc",
+  torso: "#d7fa53",
+  ink: "#191820",
 };
 
 export function lerpPose(a, b, t) {
@@ -97,7 +97,7 @@ export function drawFigure(ctx, pose, map, unit) {
     part((e, c) => {
       limb(ctx, P[hip], P[kn], unit * 0.31 + e, unit * 0.24 + e, c || color, false);
       limb(ctx, P[kn], P[an], unit * 0.24 + e, unit * 0.15 + e, c || color);
-      limb(ctx, P[an], tip, unit * 0.15 + e, unit * 0.11 + e, c || (left === nearIsLeft ? LOOK.ink : "#6a4a9e"));
+      limb(ctx, P[an], tip, unit * 0.15 + e, unit * 0.11 + e, c || (left === nearIsLeft ? LOOK.ink : "#8d7bd1"));
     });
   };
   const arm = (left, color) => {

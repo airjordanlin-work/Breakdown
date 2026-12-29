@@ -46,7 +46,7 @@ Shortcut: stop the servers and run `./dev.sh --tunnel` (needs cloudflared; `qren
 
 3. On the iPhone, open the `https://...trycloudflare.com` address it prints, with your token added once: `/?token=YOUR_TOKEN`. Type it on the phone or AirDrop it. Do not paste the URL or the token into a chat, issue or commit. A quick tunnel gets a new hostname every time cloudflared starts, and the phone saves the token per hostname, so add `?token=` again after each restart. A 401 for `/moves` or the WebSocket in the backend log means the token was missing or did not match.
 4. Allow camera access when Safari asks.
-5. In the move library, pick **BR 01**. This is the toprock cross step. Read its card, then tap **Start practice**.
+5. On the start screen tap **Let's go**. On **Pick a move**, keep **Starter** and pick **Cross step** (BR 01, the toprock cross step). Tap **Start**.
 6. Tap the screen once. If **TAP FOR SOUND** is showing, tap it until it goes away.
 7. Prop the phone up and step back until the framing guide clears and the skeleton appears.
 

@@ -1,4 +1,3 @@
-import Wordmark from "./Wordmark";
 import Confetti from "./Confetti";
 
 const sentence = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -12,46 +11,60 @@ export default function ResultCard({ summary, onClose, onReplay, big = false }) 
 
   const allClean = reps > 0 && clean === reps;
 
+  const badge = allClean ? "✦  All clean!" : clean > 0 ? "✦  Nice work" : "✦  Keep going";
+
   return (
     <div role="dialog" aria-label="Result of your last attempt" className={`result ${big ? "result--big" : ""}`}>
       {allClean && !big && <Confetti />}
-      {allClean && <div className="sticker">All{" "}<br />clean!</div>}
       <div className="result-inner">
-        <div className="result-head">
-          <Wordmark size={big ? 40 : 28} />
+        <header className="result-head">
+          <p className="eyebrow">✦ &nbsp; Move complete &nbsp; ✦</p>
           <h2 className="result-move">{sentence(String(move || ""))}</h2>
-        </div>
+          <span className="badge">{badge}</span>
+        </header>
 
         <div className="result-stats">
-          <div className="stat-tile"><b>{clean} of {reps}</b><span>clean</span></div>
-          {best > 0 && <div className="stat-tile"><b>{best}</b><span>best in a row</span></div>}
+          <div className="stat-tile lime">
+            <span className="stat-label">Clean reps</span>
+            <b>{clean}</b>
+            <span className="stat-of">of {reps}</span>
+            <i className="stat-mark" aria-hidden="true">✓</i>
+          </div>
+          {best > 0 && (
+            <div className="stat-tile lav">
+              <span className="stat-label">Best streak</span>
+              <b>{best}</b>
+              <span className="stat-of">in a row</span>
+              <i className="stat-mark" aria-hidden="true">★</i>
+            </div>
+          )}
         </div>
 
         {wentWell.length > 0 && (
-          <div className="bubble result-good">
+          <div className="tip result-good">
             <small>Went well</small>
-            {sentence(wentWell.join(", "))}
+            <p>{sentence(wentWell.join(", "))}</p>
           </div>
         )}
 
-        <div className="bubble yellow result-fix">
-          <small>{fix ? "Fix this" : "Nailed it"}</small>
+        <div className="tip result-fix">
+          <small>{fix ? "Try this next" : "Nailed it"}</small>
           {fix ? (
             <>
-              {sentence(fix.say || `${fix.fix} ${fix.joint}`)}
+              <p>{sentence(fix.say || `${fix.fix} ${fix.joint}`)}</p>
               {fix.checkpoint && (
-                <div className="result-where">Off at checkpoint {fix.checkpoint} of {fix.of}</div>
+                <span className="result-where">Off at checkpoint {fix.checkpoint} of {fix.of}</span>
               )}
             </>
           ) : (
-            "All joints on point!"
+            <p>All joints on point!</p>
           )}
         </div>
       </div>
 
       <div className="result-actions">
-        {onReplay && <button type="button" className="btn" onClick={onReplay}>Watch yourself</button>}
-        {onClose && <button type="button" className="btn sec" onClick={onClose}>Try again</button>}
+        {onReplay && <button type="button" className="btn" onClick={onReplay}><span aria-hidden="true">▶</span> Watch replay</button>}
+        {onClose && <button type="button" className="btn sec" onClick={onClose}>Go again</button>}
       </div>
     </div>
   );
